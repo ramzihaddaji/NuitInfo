@@ -1,0 +1,70 @@
+// Design System Tokens — Explorer Assistant (Namib)
+// Mode clair (défaut) & Mode nuit (.theme-night sur <body>)
+
+:root {
+  // Couleurs principales (Mode clair : désert le jour)
+  --bg: #F6EEDF;
+  --surface: #EAD9BB;
+  --card: #FFFAF0;
+  --text: #3B2A20;
+  --text-muted: #6E5849;
+  --primary: #C2603A;
+  --primary-contrast: #FFFFFF;
+  --accent: #D9A441;
+  --accent-contrast: #2A1D15;
+
+  // Bordures & ombres
+  --border: rgba(59, 42, 32, 0.16);
+  --border-strong: rgba(59, 42, 32, 0.28);
+  --shadow-sm: 0 1px 3px rgba(59, 42, 32, 0.08);
+  --shadow-md: 0 4px 12px rgba(59, 42, 32, 0.1);
+
+  // Statuts (communs aux deux modes, contraste WCAG AA)
+  --ok: #4F8A5B;
+  --ok-bg: rgba(79, 138, 91, 0.14);
+  --warn: #E0A030;
+  --warn-bg: rgba(224, 160, 48, 0.16);
+  --critical: #B3261E;
+  --critical-bg: rgba(179, 38, 30, 0.14);
+  --info: #2F7F86;
+  --info-bg: rgba(47, 127, 134, 0.14);
+
+  // Typographie
+  --font-display: 'Rajdhani', 'Barlow Condensed', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  // Rayons & cibles tactiles
+  --radius: 12px;
+  --radius-sm: 8px;
+  --touch-target: 44px;
+
+  // Motif topographique subtil (courbes de niveau / dunes)
+  --topo-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320' viewBox='0 0 320 320'%3E%3Cg fill='none' stroke='%233B2A20' stroke-opacity='0.045' stroke-width='1.2'%3E%3Cpath d='M-40 60 C 40 20, 120 100, 200 60 S 320 20, 360 60'/%3E%3Cpath d='M-40 110 C 50 70, 130 150, 210 110 S 320 70, 360 110'/%3E%3Cpath d='M-40 165 C 60 125, 140 205, 220 165 S 320 125, 360 165'/%3E%3Cpath d='M-40 225 C 45 185, 125 265, 205 225 S 320 185, 360 225'/%3E%3Cpath d='M-40 285 C 55 245, 135 325, 215 285 S 320 245, 360 285'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+body.theme-night {
+  color-scheme: dark;
+
+  --bg: #14151F;
+  --surface: #232538;
+  --card: #1C1D2B;
+  --text: #F1E7D3;
+  --text-muted: #B9AE9A;
+  --primary: #E07B52;
+  --primary-contrast: #14151F;
+  --accent: #E8B65A;
+  --accent-contrast: #14151F;
+
+  --border: rgba(241, 231, 211, 0.14);
+  --border-strong: rgba(241, 231, 211, 0.28);
+  --shadow-sm: 0 1px 4px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.45);
+
+  --ok-bg: rgba(79, 138, 91, 0.22);
+  --warn-bg: rgba(224, 160, 48, 0.22);
+  --critical-bg: rgba(179, 38, 30, 0.26);
+  --info-bg: rgba(47, 127, 134, 0.22);
+
+  --topo-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320' viewBox='0 0 320 320'%3E%3Cg fill='none' stroke='%23F1E7D3' stroke-opacity='0.04' stroke-width='1.2'%3E%3Cpath d='M-40 60 C 40 20, 120 100, 200 60 S 320 20, 360 60'/%3E%3Cpath d='M-40 110 C 50 70, 130 150, 210 110 S 320 70, 360 110'/%3E%3Cpath d='M-40 165 C 60 125, 140 205, 220 165 S 320 125, 360 165'/%3E%3Cpath d='M-40 225 C 45 185, 125 265, 205 225 S 320 185, 360 225'/%3E%3Cpath d='M-40 285 C 55 245, 135 325, 215 285 S 320 245, 360 285'/%3E%3C/g%3E%3C/svg%3E");
+}

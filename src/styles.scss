@@ -1,0 +1,233 @@
+@use '@angular/material' as mat;
+@use './styles/tokens';
+
+// Palette M3 personnalisée : Terracotta (primary) & Ocre (tertiary)
+$_terracotta-palette: (
+  0: #000000,
+  10: #3A1002,
+  20: #5E200B,
+  25: #702912,
+  30: #823319,
+  35: #953E21,
+  40: #A84A2A,
+  50: #C2603A,
+  60: #E07B52,
+  70: #F49770,
+  80: #FFB597,
+  90: #FFDBCC,
+  95: #FFEDE6,
+  98: #FFF8F5,
+  99: #FFFCFA,
+  100: #FFFFFF,
+  neutral: (
+    0: #000000,
+    10: #221A14,
+    20: #3B2A20,
+    25: #46352B,
+    30: #524035,
+    35: #5E4C40,
+    40: #6B574B,
+    50: #857063,
+    60: #A0897B,
+    70: #BBA395,
+    80: #D8BEAF,
+    90: #EAD9BB,
+    95: #F6EEDF,
+    98: #FFFAF0,
+    99: #FFFDF8,
+    100: #FFFFFF,
+  ),
+  neutral-variant: (
+    0: #000000,
+    10: #251912,
+    20: #3B2D24,
+    25: #47382F,
+    30: #53433A,
+    35: #5F4F45,
+    40: #6C5B50,
+    50: #867368,
+    60: #A18D81,
+    70: #BDA79A,
+    80: #D9C2B5,
+    90: #F6DED0,
+    95: #FFEDE3,
+    98: #FFF8F4,
+    99: #FFFCFA,
+    100: #FFFFFF,
+  ),
+  error: (
+    0: #000000,
+    10: #410002,
+    20: #690005,
+    25: #7E0007,
+    30: #93000A,
+    35: #A80710,
+    40: #B3261E,
+    50: #DE3730,
+    60: #FF5449,
+    70: #FF897D,
+    80: #FFB4AB,
+    90: #FFDAD6,
+    95: #FFEDEA,
+    98: #FFF8F7,
+    99: #FFFBFF,
+    100: #FFFFFF,
+  ),
+);
+
+$_ochre-palette: (
+  0: #000000,
+  10: #261A00,
+  20: #402D00,
+  25: #4E3700,
+  30: #5C4200,
+  35: #6B4D00,
+  40: #7A5900,
+  50: #9A710B,
+  60: #B88B26,
+  70: #D9A441,
+  80: #E8B65A,
+  90: #FFDF9E,
+  95: #FFF0D1,
+  98: #FFF8EE,
+  99: #FFFBF7,
+  100: #FFFFFF,
+);
+
+html {
+  height: 100%;
+  @include mat.theme(
+    (
+      color: (
+        primary: $_terracotta-palette,
+        tertiary: $_ochre-palette,
+      ),
+      typography: (
+        plain-family: var(--font-sans),
+        brand-family: var(--font-display),
+      ),
+      density: 0,
+    )
+  );
+}
+
+// Synchronisation explicite des tokens Material avec notre Design System
+:root {
+  --mat-sys-primary: var(--primary);
+  --mat-sys-on-primary: var(--primary-contrast);
+  --mat-sys-tertiary: var(--accent);
+  --mat-sys-on-tertiary: var(--accent-contrast);
+  --mat-sys-surface: var(--bg);
+  --mat-sys-surface-container: var(--surface);
+  --mat-sys-surface-container-low: var(--card);
+  --mat-sys-surface-container-high: var(--surface);
+  --mat-sys-on-surface: var(--text);
+  --mat-sys-on-surface-variant: var(--text-muted);
+  --mat-sys-outline: var(--border-strong);
+  --mat-sys-outline-variant: var(--border);
+  --mat-sys-error: var(--critical);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  color-scheme: light;
+  margin: 0;
+  height: 100%;
+  background-color: var(--bg);
+  background-image: var(--topo-pattern);
+  background-repeat: repeat;
+  color: var(--text);
+  font-family: var(--font-sans);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4,
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: 0.02em;
+}
+
+.font-mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+// Accessibilité : focus visible net sur tous les éléments interactifs
+:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+
+// Cibles tactiles minimales (44px) pour usage en conditions de stress
+.touch-target {
+  min-width: var(--touch-target);
+  min-height: var(--touch-target);
+}
+
+// Cartes standard du cockpit
+.cockpit-card {
+  background-color: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+}
+
+// Transition de statut uniquement (aucune animation décorative)
+.status-transition {
+  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease;
+}
+
+// Pulsation autorisée uniquement pour le bouton SOS
+@keyframes sos-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(179, 38, 30, 0.55);
+  }
+  50% {
+    box-shadow: 0 0 0 10px rgba(179, 38, 30, 0);
+  }
+}
+
+.sos-pulse {
+  animation: sos-pulse 2.2s infinite;
+}
+
+@keyframes critical-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.critical-blink-banner {
+  animation: critical-blink 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sos-pulse,
+  .critical-blink-banner {
+    animation: none;
+  }
+  .status-transition {
+    transition: none;
+  }
+}
+
+// Material Symbols helper
+.material-symbols-outlined {
+  font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+  vertical-align: middle;
+  user-select: none;
+}

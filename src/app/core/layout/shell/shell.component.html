@@ -1,0 +1,420 @@
+<div class="min-h-screen flex flex-row">
+  <!-- Skip link accessibilité clavier -->
+  <a
+    href="#main-content"
+    class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-[var(--primary)] focus:text-[var(--primary-contrast)] focus:font-semibold"
+  >
+    Aller au contenu principal
+  </a>
+
+  <!-- Backdrop tiroir tablette/petit écran -->
+  @if (drawerOpen()) {
+    <div
+      class="fixed inset-0 z-40 bg-black/45 lg:hidden"
+      (click)="closeDrawer()"
+      aria-hidden="true"
+    ></div>
+  }
+
+  <!-- Sidebar Desktop-first (fixe >= lg, tiroir < lg) -->
+  <aside
+    class="fixed lg:sticky top-0 left-0 z-50 lg:z-20 h-screen flex flex-col shrink-0 bg-[var(--surface)] border-r border-[var(--border)] status-transition"
+    [class.-translate-x-full]="!drawerOpen()"
+    [class.translate-x-0]="drawerOpen()"
+    [class.lg:translate-x-0]="true"
+    [class.w-64]="!sidebarCollapsed()"
+    [class.w-20]="sidebarCollapsed()"
+    aria-label="Navigation principale"
+  >
+    <!-- En-tête Sidebar -->
+    <div class="h-16 px-3 flex items-center justify-between border-b border-[var(--border)]">
+      @if (!sidebarCollapsed()) {
+        <a
+          routerLink="/dashboard"
+          (click)="closeDrawer()"
+          class="flex items-center gap-2.5 no-underline text-[var(--text)] min-w-0"
+        >
+          <span
+            class="w-9 h-9 rounded-lg bg-[var(--primary)] text-[var(--primary-contrast)] flex items-center justify-center shrink-0"
+          >
+            <span class="material-symbols-outlined text-xl" aria-hidden="true">explore</span>
+          </span>
+          <span class="font-display font-bold text-base tracking-wider uppercase truncate">
+            Explorer
+          </span>
+        </a>
+      } @else {
+        <a
+          routerLink="/dashboard"
+          class="mx-auto w-10 h-10 rounded-lg bg-[var(--primary)] text-[var(--primary-contrast)] flex items-center justify-center no-underline"
+          aria-label="Explorer Assistant — Cockpit"
+        >
+          <span class="material-symbols-outlined text-xl" aria-hidden="true">explore</span>
+        </a>
+      }
+
+      <!-- Bouton réduire sur desktop -->
+      @if (!sidebarCollapsed()) {
+        <button
+          type="button"
+          (click)="toggleSidebar()"
+          class="hidden lg:inline-flex touch-target items-center justify-center rounded-lg text-[var(--text)] hover:bg-[var(--card)] cursor-pointer border-0 bg-transparent"
+          aria-label="Réduire la barre latérale"
+          matTooltip="Réduire le menu"
+        >
+          <span class="material-symbols-outlined" aria-hidden="true">chevron_left</span>
+        </button>
+      }
+
+      <!-- Bouton fermer tiroir sur tablette -->
+      <button
+        type="button"
+        (click)="closeDrawer()"
+        class="lg:hidden touch-target inline-flex items-center justify-center rounded-lg text-[var(--text)] border-0 bg-transparent cursor-pointer"
+        aria-label="Fermer le menu"
+      >
+        <span class="material-symbols-outlined" aria-hidden="true">close</span>
+      </button>
+    </div>
+
+    @if (sidebarCollapsed()) {
+      <div class="hidden lg:flex px-2 pt-2 justify-center">
+        <button
+          type="button"
+          (click)="toggleSidebar()"
+          class="touch-target w-full inline-flex items-center justify-center rounded-lg text-[var(--text)] hover:bg-[var(--card)] cursor-pointer border-0 bg-transparent"
+          aria-label="Déployer la barre latérale"
+          matTooltip="Déployer le menu"
+        >
+          <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+        </button>
+      </div>
+    }
+
+    <!-- Liens de navigation -->
+    <nav class="flex-1 p-2.5 flex flex-col gap-1 overflow-y-auto" aria-label="Modules du cockpit">
+      @for (item of visibleNavItems(); track item.route) {
+        <a
+          [routerLink]="item.route"
+          (click)="closeDrawer()"
+          routerLinkActive="bg-[var(--primary)] text-[var(--primary-contrast)] font-semibold shadow-sm"
+          [routerLinkActiveOptions]="{ exact: false }"
+          class="touch-target flex items-center gap-3 px-3 py-2 rounded-[var(--radius)] no-underline text-[var(--text)] hover:bg-[var(--card)] status-transition"
+          [class.justify-center]="sidebarCollapsed()"
+          [matTooltip]="sidebarCollapsed() ? item.label : ''"
+          matTooltipPosition="right"
+          [attr.aria-label]="item.label"
+        >
+          <span class="material-symbols-outlined text-[21px] shrink-0" aria-hidden="true">
+            {{ item.icon }}
+          </span>
+          @if (!sidebarCollapsed()) {
+            <span class="text-sm truncate">{{ item.label }}</span>
+          }
+          @if (!sidebarCollapsed() && item.route === '/alerts' && alertsCount() > 0) {
+            <span
+              class="ml-auto font-mono-num text-xs font-bold px-2 py-0.5 rounded-full bg-[var(--critical)] text-white"
+            >
+              {{ alertsCount() }}
+            </span>
+          }
+        </a>
+      }
+    </nav>
+
+    <!-- Pied de sidebar -->
+    <div class="p-3 border-t border-[var(--border)] flex items-center justify-center">
+      @if (!sidebarCollapsed()) {
+        <div class="w-full flex items-center justify-between gap-2 text-xs text-[var(--text-muted)]">
+          <span>Mobile (simulé)</span>
+          <app-data-state-badge state="SIMULATED" />
+        </div>
+      } @else {
+        <app-data-state-badge state="SIMULATED" />
+      }
+    </div>
+  </aside>
+
+  <!-- Colonne principale -->
+  <div class="flex-1 min-w-0 flex flex-col">
+    <!-- Barre supérieure -->
+    <header
+      class="sticky top-0 z-30 h-16 px-3 sm:px-5 bg-[var(--card)]/95 backdrop-blur border-b border-[var(--border)] flex items-center justify-between gap-3"
+    >
+      <div class="flex items-center gap-2 sm:gap-4 min-w-0">
+        <!-- Bouton tiroir sur tablette / petit écran -->
+        <button
+          type="button"
+          (click)="toggleDrawer()"
+          class="lg:hidden touch-target inline-flex items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] cursor-pointer"
+          aria-label="Ouvrir le menu de navigation"
+          [attr.aria-expanded]="drawerOpen()"
+        >
+          <span class="material-symbols-outlined" aria-hidden="true">menu</span>
+        </button>
+
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="font-display text-base sm:text-lg font-bold text-[var(--text)] m-0 truncate">
+              {{ expedition().name }}
+            </h1>
+            <span
+              class="hidden xl:inline-flex items-center px-2 py-0.5 rounded text-xs font-mono-num font-semibold bg-[var(--surface)] text-[var(--text)]"
+            >
+              JOUR {{ expedition().dayNumber }}
+            </span>
+          </div>
+          <div class="flex items-center gap-3 text-xs text-[var(--text-muted)]">
+            <span class="inline-flex items-center gap-1 font-mono-num">
+              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">schedule</span>
+              <span>{{ localTime() }}</span>
+            </span>
+            <span class="inline-flex items-center gap-1 font-mono-num font-semibold text-[var(--text)]">
+              <span class="material-symbols-outlined text-[14px] text-[var(--primary)]" aria-hidden="true">
+                thermostat
+              </span>
+              <span>{{ expedition().ambientTempC }} °C</span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Droite -->
+      <div class="flex items-center gap-2 shrink-0">
+        <app-connectivity-indicator
+          [state]="expedition().connectivity"
+          [lastSync]="expedition().lastSyncAt"
+          (toggled)="expeditionService.cycleConnectivity()"
+        />
+
+        <!-- Cloche notifications -->
+        <button
+          type="button"
+          (click)="toggleNotifications()"
+          class="touch-target relative inline-flex items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] hover:border-[var(--primary)] cursor-pointer"
+          [attr.aria-label]="'Notifications : ' + alertsCount() + ' alertes actives'"
+          [attr.aria-expanded]="notificationsOpen()"
+        >
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">notifications</span>
+          @if (alertsCount() > 0) {
+            <span
+              class="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-[var(--critical)] text-white font-mono-num text-[11px] font-bold flex items-center justify-center"
+            >
+              {{ alertsCount() }}
+            </span>
+          }
+        </button>
+
+        <!-- Jour / Nuit -->
+        <button
+          type="button"
+          (click)="themeService.toggle()"
+          class="touch-target inline-flex items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] hover:border-[var(--primary)] cursor-pointer"
+          [attr.aria-label]="themeService.isNightMode() ? 'Passer en mode jour' : 'Passer en mode nuit'"
+          [matTooltip]="themeService.isNightMode() ? 'Mode jour' : 'Mode nuit'"
+        >
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">
+            {{ themeService.isNightMode() ? 'light_mode' : 'dark_mode' }}
+          </span>
+        </button>
+
+        <!-- Menu utilisateur -->
+        <button
+          type="button"
+          [matMenuTriggerFor]="userMenu"
+          class="touch-target inline-flex items-center gap-2 pl-1.5 pr-2.5 py-1 rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] hover:border-[var(--primary)] cursor-pointer"
+          aria-label="Menu utilisateur"
+        >
+          <span
+            class="w-8 h-8 rounded-full bg-[var(--primary)] text-[var(--primary-contrast)] font-display font-bold text-sm flex items-center justify-center"
+          >
+            {{ user().initials }}
+          </span>
+          <span class="hidden md:flex flex-col items-start text-left leading-tight">
+            <span class="text-xs font-semibold">{{ user().name }}</span>
+            <span class="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+              {{ roleLabel() }}
+            </span>
+          </span>
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">expand_more</span>
+        </button>
+
+        <mat-menu #userMenu="matMenu">
+          <div class="px-4 py-2 border-b border-[var(--border)]">
+            <div class="text-sm font-semibold text-[var(--text)]">{{ user().name }}</div>
+            <div class="text-xs text-[var(--text-muted)]">{{ user().email }}</div>
+          </div>
+          <button mat-menu-item (click)="switchRole('EXPLORER')">
+            <span class="material-symbols-outlined mr-2" aria-hidden="true">hiking</span>
+            <span>Rôle : Explorateur</span>
+          </button>
+          <button mat-menu-item (click)="switchRole('REMOTE_OPERATOR')">
+            <span class="material-symbols-outlined mr-2" aria-hidden="true">support_agent</span>
+            <span>Rôle : Opérateur QG</span>
+          </button>
+          <button mat-menu-item (click)="switchRole('ADMIN')">
+            <span class="material-symbols-outlined mr-2" aria-hidden="true">admin_panel_settings</span>
+            <span>Rôle : Administrateur</span>
+          </button>
+          <button mat-menu-item (click)="goToLogin()">
+            <span class="material-symbols-outlined mr-2" aria-hidden="true">logout</span>
+            <span>Page de connexion</span>
+          </button>
+        </mat-menu>
+      </div>
+    </header>
+
+    <!-- Bandeau MODE DÉMO permanent si actif -->
+    @if (scenarioService.demoModeActive()) {
+      <div class="px-4 py-1.5 bg-[var(--accent)] text-[var(--accent-contrast)] text-xs font-bold flex items-center justify-between gap-2">
+        <span>MODE DÉMO ACTIF — {{ scenarioService.runningScenario() }} (×{{ scenarioService.speed() }})</span>
+        <button
+          type="button"
+          (click)="scenarioService.resetDemo()"
+          class="px-2 py-0.5 rounded bg-black/15 text-[var(--accent-contrast)] border-0 text-xs font-bold cursor-pointer"
+        >
+          Quitter Démo
+        </button>
+      </div>
+    }
+
+    <!-- Contenu principal -->
+    <main id="main-content" class="flex-1 p-5 sm:p-6 pb-20 max-w-[1440px] w-full mx-auto">
+      <router-outlet />
+    </main>
+  </div>
+
+  <!-- Bouton SOS flottant toujours visible -->
+  <button
+    type="button"
+    (click)="goToAlerts()"
+    class="fixed right-6 bottom-6 z-40 touch-target h-14 px-5 rounded-full bg-[var(--critical)] text-white font-display font-bold text-base tracking-wider uppercase shadow-lg border-2 border-white/80 flex items-center gap-2 cursor-pointer sos-pulse"
+    aria-label="Ouvrir la procédure SOS d'urgence"
+  >
+    <span class="material-symbols-outlined text-2xl" aria-hidden="true">sos</span>
+    <span>SOS</span>
+  </button>
+
+  <!-- Centre de notifications -->
+  @if (notificationsOpen()) {
+    <div
+      class="fixed inset-0 z-40 bg-black/40"
+      (click)="closeNotifications()"
+      aria-hidden="true"
+    ></div>
+    <aside
+      class="fixed top-0 right-0 bottom-0 z-50 w-full max-w-md bg-[var(--card)] border-l border-[var(--border)] shadow-xl flex flex-col"
+      aria-label="Centre de notifications"
+      role="dialog"
+      aria-modal="true"
+    >
+      <div class="h-16 px-4 flex items-center justify-between border-b border-[var(--border)]">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-[var(--primary)]" aria-hidden="true">
+            notifications_active
+          </span>
+          <h2 class="font-display text-lg font-bold m-0 text-[var(--text)]">
+            Alertes actives ({{ alertsCount() }})
+          </h2>
+        </div>
+        <button
+          type="button"
+          (click)="closeNotifications()"
+          class="touch-target inline-flex items-center justify-center rounded-lg border-0 bg-transparent text-[var(--text)] cursor-pointer"
+          aria-label="Fermer le panneau de notifications"
+        >
+          <span class="material-symbols-outlined" aria-hidden="true">close</span>
+        </button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-4 flex flex-col gap-3">
+        @for (alert of alerts(); track alert.id) {
+          <div class="cockpit-card p-3 flex flex-col gap-2">
+            <div class="flex items-center justify-between gap-2">
+              <app-status-badge [status]="alert.severity" />
+              <span class="font-mono-num text-xs text-[var(--text-muted)]">
+                {{ formatTime(alert.createdAt) }}
+              </span>
+            </div>
+            <div class="text-sm font-semibold text-[var(--text)]">{{ alert.title }}</div>
+            <p class="text-xs text-[var(--text-muted)] m-0">{{ alert.message }}</p>
+            <div class="flex items-center justify-between gap-2 pt-1">
+              <span class="text-[11px] text-[var(--text-muted)]">{{ alert.sourceLabel }}</span>
+              <button
+                type="button"
+                (click)="alertsApi.acknowledgeAlert(alert.id)"
+                class="px-3 py-1 rounded bg-[var(--primary)] text-[var(--primary-contrast)] text-xs font-semibold border-0 cursor-pointer"
+              >
+                Acquitter
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+
+      <div class="p-4 border-t border-[var(--border)]">
+        <button
+          type="button"
+          (click)="goToAlerts()"
+          class="touch-target w-full rounded-[var(--radius)] bg-[var(--primary)] text-[var(--primary-contrast)] font-semibold text-sm border-0 cursor-pointer"
+        >
+          Ouvrir Alertes &amp; SOS
+        </button>
+      </div>
+    </aside>
+  }
+
+  <!-- Modale plein écran rouge pour alerte CRITICAL (focus piégé) -->
+  @if (criticalModalAlert(); as crit) {
+    <div
+      class="fixed inset-0 z-50 bg-[var(--critical)] text-white flex flex-col items-center justify-center p-6"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="critical-modal-title"
+      aria-describedby="critical-modal-desc"
+      cdkTrapFocus
+      [cdkTrapFocusAutoCapture]="true"
+    >
+      @if (soundService.soundBlocked() || !soundService.audioUnlocked()) {
+        <div
+          class="mb-6 px-4 py-2 rounded-full bg-black/35 border border-white/60 text-xs font-bold uppercase tracking-wider critical-blink-banner"
+        >
+          Son bloqué ou inactif — Alerte visuelle prioritaire active
+        </div>
+      }
+
+      <div class="max-w-2xl w-full text-center flex flex-col items-center gap-5">
+        <span class="material-symbols-outlined text-6xl" aria-hidden="true">warning</span>
+        <span class="font-mono-num text-sm uppercase tracking-widest px-3 py-1 rounded bg-black/25">
+          ALERTE CRITIQUE • {{ crit.type }}
+        </span>
+
+        <h2 id="critical-modal-title" class="font-display text-3xl sm:text-5xl font-bold m-0">
+          {{ crit.title }}
+        </h2>
+
+        <p id="critical-modal-desc" class="text-lg sm:text-xl m-0 opacity-95">
+          {{ crit.message }}
+        </p>
+
+        @if (crit.recommendedAction) {
+          <div class="w-full p-4 rounded-[var(--radius)] bg-black/25 border border-white/30 text-base">
+            <strong>Action recommandée :</strong> {{ crit.recommendedAction }}
+          </div>
+        }
+
+        <div class="text-xs opacity-85">
+          {{ crit.sourceLabel }} • {{ formatTime(crit.createdAt) }}
+        </div>
+
+        <button
+          type="button"
+          (click)="acknowledgeCritical(crit.id)"
+          class="touch-target mt-2 px-10 py-4 rounded-[var(--radius)] bg-white text-[var(--critical)] font-display text-2xl font-bold uppercase tracking-wider border-0 shadow-xl cursor-pointer"
+        >
+          J'AI VU
+        </button>
+      </div>
+    </div>
+  }
+</div>

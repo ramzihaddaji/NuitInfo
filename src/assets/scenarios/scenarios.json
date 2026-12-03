@@ -1,0 +1,56 @@
+[
+  {
+    "id": "normal",
+    "name": "1. Nominal",
+    "description": "Conditions nominales : connexion stable, températures modérées, robots opérationnels.",
+    "steps": [
+      { "delayMs": 0, "action": "RESET_NORMAL", "label": "Réinitialisation des paramètres nominaux" }
+    ]
+  },
+  {
+    "id": "snake",
+    "name": "2. Serpent détecté (CH2019, secteur B)",
+    "description": "CH2019 signale une détection faune -> déclenche l'alerte CRITICAL + bip sonore.",
+    "steps": [
+      { "delayMs": 0, "action": "SNAKE_ON", "label": "CH2019 signale une présence faune secteur B" },
+      { "delayMs": 1000, "action": "EVAL_RULES", "label": "Évaluation moteur de règles (CRITICAL)" }
+    ]
+  },
+  {
+    "id": "heatwave",
+    "name": "3. Canicule extrême",
+    "description": "Température > 46 °C et température corporelle > 38,8 °C -> risque chaleur, sortie bloquée.",
+    "steps": [
+      { "delayMs": 0, "action": "HEATWAVE_ON", "label": "Température camp 47.2 °C & physio 38.9 °C" },
+      { "delayMs": 1000, "action": "EVAL_RULES", "label": "Déclenchement règle heatstroke" }
+    ]
+  },
+  {
+    "id": "storm",
+    "name": "4. Orage imminent",
+    "description": "Rafales > 72 km/h prévues dans les 3h -> alerte storm.",
+    "steps": [
+      { "delayMs": 0, "action": "STORM_ON", "label": "Rafales prévues à 74 km/h sous 3h" },
+      { "delayMs": 1000, "action": "EVAL_RULES", "label": "Déclenchement règle storm" }
+    ]
+  },
+  {
+    "id": "offline_sos",
+    "name": "5. Perte de connexion + SOS",
+    "description": "Passage hors ligne -> SOS placé en file d'attente (jamais marqué Transmis).",
+    "steps": [
+      { "delayMs": 0, "action": "OFFLINE_ON", "label": "Perte de connexion satellite" },
+      { "delayMs": 1500, "action": "TRIGGER_SOS_OFFLINE", "label": "Activation SOS hors ligne (En file d'attente)" }
+    ]
+  },
+  {
+    "id": "vigilance_drop",
+    "name": "6. Vigilance en baisse + Immobilité",
+    "description": "Score mobile < 35 et immobilité prolongée -> alerte CRITICAL au QG.",
+    "steps": [
+      { "delayMs": 0, "action": "VIGILANCE_DROP", "label": "Score vigilance mobile à 32/100" },
+      { "delayMs": 1500, "action": "IMMOBILITY_ALERT", "label": "Immobilité 18 min signalée -> alerte CRITICAL au QG" },
+      { "delayMs": 2000, "action": "EVAL_RULES", "label": "Évaluation moteur de règles" }
+    ]
+  }
+]

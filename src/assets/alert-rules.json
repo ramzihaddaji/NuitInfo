@@ -1,0 +1,108 @@
+[
+  {
+    "id": "heatstroke",
+    "level": "CRITICAL",
+    "type": "HEALTH_ALERT",
+    "title": "Risque élevé de coup de chaleur",
+    "conditions": {
+      "all": [
+        { "field": "physio.bodyTemp", "op": ">", "value": 38.5 },
+        { "field": "camp.temp", "op": ">", "value": 45 }
+      ]
+    },
+    "message": "Risque de coup de chaleur : reporter la sortie, s'hydrater, chercher l'ombre.",
+    "recommendedAction": "Rester à l'abri au camp, boire par petites gorgées et activer le refroidissement."
+  },
+  {
+    "id": "snake_detected",
+    "level": "CRITICAL",
+    "type": "ROBOT_ALERT",
+    "title": "Détection serpent signalée (CH2019)",
+    "conditions": {
+      "all": [
+        { "field": "robots.ch2019.snakeDetected", "op": "==", "value": true }
+      ]
+    },
+    "message": "Risque faune : le capteur de CH2019 signale une présence potentielle de serpent dans le secteur.",
+    "recommendedAction": "Maintenir une distance de sécurité, contourner le secteur et vérifier les abords."
+  },
+  {
+    "id": "storm",
+    "level": "WARNING",
+    "type": "TEMPERATURE_ALERT",
+    "title": "Risque d'orage / vent violent (3h)",
+    "conditions": {
+      "all": [
+        { "field": "weather.gust3h", "op": ">", "value": 60 }
+      ]
+    },
+    "message": "Risque météorologique : rafales prévues > 60 km/h dans les 3 prochaines heures.",
+    "recommendedAction": "Sécuriser le camp, arrimer les panneaux solaires et différer toute sortie."
+  },
+  {
+    "id": "dehydration",
+    "level": "WARNING",
+    "type": "WATER_ALERT",
+    "title": "Risque de manque d'eau",
+    "conditions": {
+      "all": [
+        { "field": "resources.waterHoursLeft", "op": "<", "value": 6 }
+      ]
+    },
+    "message": "Risque d'épuisement hydrique : autonomie d'eau estimée inférieure à 6 heures.",
+    "recommendedAction": "Rationaliser la consommation et planifier un ravitaillement avec QrX16."
+  },
+  {
+    "id": "low_battery_robot",
+    "level": "WARNING",
+    "type": "BATTERY_ALERT",
+    "title": "Batterie robot faible",
+    "conditions": {
+      "any": [
+        { "field": "robots.qrx16.battery", "op": "<", "value": 20 },
+        { "field": "robots.ch2019.battery", "op": "<", "value": 20 }
+      ]
+    },
+    "message": "Risque de perte de mobilité ou télémétrie : batterie robot sous 20 %.",
+    "recommendedAction": "Rappeler le robot au camp et lancer une recharge solaire."
+  },
+  {
+    "id": "low_vigilance",
+    "level": "WARNING",
+    "type": "HEALTH_ALERT",
+    "title": "Vigilance en baisse (< 40)",
+    "conditions": {
+      "all": [
+        { "field": "mobile.vigilanceScore", "op": "<", "value": 40 }
+      ]
+    },
+    "message": "Risque de fatigue avancée : score de vigilance mobile inférieur à 40/100 (indicateur informatif).",
+    "recommendedAction": "Effectuer une pause à l'ombre, s'hydrater et éviter les tâches critiques."
+  },
+  {
+    "id": "task_overdue",
+    "level": "WARNING",
+    "type": "ROBOT_ALERT",
+    "title": "Tâche(s) de maintenance en retard",
+    "conditions": {
+      "all": [
+        { "field": "tasks.overdueCount", "op": ">", "value": 0 }
+      ]
+    },
+    "message": "Risque opérationnel : au moins une tâche planifiée est en retard.",
+    "recommendedAction": "Consulter l'onglet Sorties & Checklist pour exécuter les contrôles en retard."
+  },
+  {
+    "id": "gps_lost",
+    "level": "CRITICAL",
+    "type": "GPS_ALERT",
+    "title": "Perte de signal GPS prolongée",
+    "conditions": {
+      "all": [
+        { "field": "mobile.gpsLostMinutes", "op": ">", "value": 15 }
+      ]
+    },
+    "message": "Risque d'isolement : aucune position GPS reçue depuis plus de 15 minutes.",
+    "recommendedAction": "Vérifier la balise mobile, utiliser la dernière position connue et rester au point fixe."
+  }
+]
