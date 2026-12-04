@@ -27,6 +27,14 @@ export class HttpAuthService implements AuthApi {
     () => this._currentUser() !== null && this._token() !== null
   );
 
+  constructor() {
+    if (this._token()) {
+      void this.refreshMe().catch(() => {
+        // 401 is handled by authInterceptor; ignore transient offline errors on startup
+      });
+    }
+  }
+
   async login(email: string, password: string): Promise<UserProfile> {
     const res = await firstValueFrom(
       this.http.post<LoginResponseDto>(`${this.baseUrl}/api/auth/login`, {

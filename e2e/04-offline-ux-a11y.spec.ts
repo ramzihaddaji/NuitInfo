@@ -2,7 +2,9 @@ import { expect, test, type Page } from '@playwright/test';
 
 async function loginAsExplorer(page: Page): Promise<void> {
   await page.goto('/login');
-  await page.getByRole('button', { name: /^EXPLORER/i }).click();
+  await page.locator('#login-email').fill('explorer@namib.org');
+  await page.locator('#login-password').fill('demo');
+  await page.getByRole('button', { name: 'Se connecter' }).click();
   await page.waitForURL('**/dashboard');
   const btn = page.getByRole('button', { name: "J'AI VU" });
   for (let i = 0; i < 3; i++) {

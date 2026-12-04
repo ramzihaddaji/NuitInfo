@@ -65,6 +65,21 @@ describe('authInterceptor', () => {
     expect(navigateSpy).toHaveBeenCalledWith(['/login']);
   });
 
+  it('does not log out on 401 from /api/auth/login or /api/auth/register', () => {
+    http.post(`${environment.apiBaseUrl}/api/auth/login`, {}).subscribe({ error: () => {} });
+    httpMock
+      .expectOne(`${environment.apiBaseUrl}/api/auth/login`)
+      .flush({ title: 'Unauthorized' }, { status: 401, statusText: 'Unauthorized' });
+
+    http.post(`${environment.apiBaseUrl}/api/auth/register`, {}).subscribe({ error: () => {} });
+    httpMock
+      .expectOne(`${environment.apiBaseUrl}/api/auth/register`)
+      .flush({ title: 'Unauthorized' }, { status: 401, statusText: 'Unauthorized' });
+
+    expect(logoutSpy).not.toHaveBeenCalled();
+    expect(navigateSpy).not.toHaveBeenCalled();
+  });
+
   it('shows insufficient rights message on 403 without logging out', () => {
     http.post(`${environment.apiBaseUrl}/api/health/measurements`, {}).subscribe({ error: () => {} });
     const req = httpMock.expectOne(`${environment.apiBaseUrl}/api/health/measurements`);

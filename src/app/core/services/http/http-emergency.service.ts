@@ -15,7 +15,7 @@ export class HttpEmergencyService implements EmergenciesApi {
   private readonly _history = signal<EmergencyEvent[]>([]);
   readonly sosHistory = this._history.asReadonly();
   readonly currentSos = computed(
-    () => this._history().find((s) => s.sosState !== 'ACKNOWLEDGED') ?? this._history()[0] ?? null
+    () => this._history().find((s) => s.sosState !== 'ACKNOWLEDGED') ?? null
   );
 
   constructor() {

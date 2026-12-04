@@ -47,6 +47,7 @@ export class ShellComponent {
   private readonly router = inject(Router);
 
   protected readonly demoToolsEnabled = environment.demoTools;
+  protected readonly useMocks = environment.useMocks;
 
   protected readonly sidebarCollapsed = signal(false);
   protected readonly drawerOpen = signal(false);
@@ -81,7 +82,7 @@ export class ShellComponent {
     { label: 'Ressources', route: '/resources', icon: 'water_drop' },
     { label: 'Sorties & Checklist', route: '/outings', icon: 'hiking' },
     { label: 'Robots', route: '/robots', icon: 'smart_toy' },
-    { label: 'QG', route: '/remote', icon: 'support_agent', roles: ['REMOTE_OPERATOR'] },
+    { label: 'QG', route: '/remote', icon: 'support_agent', roles: ['REMOTE_OPERATOR', 'ADMIN'] },
     { label: 'Démo', route: '/demo', icon: 'science', roles: ['ADMIN'] },
     { label: 'Réglages', route: '/settings', icon: 'settings' },
   ];

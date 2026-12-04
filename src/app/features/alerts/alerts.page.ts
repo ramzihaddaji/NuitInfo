@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { environment } from '../../../environments/environment';
 import { ALERTS_API, EMERGENCIES_API } from '../../core/api/api-tokens';
 import { ROBOT_SENSOR_NAME } from '../../core/constants/robots.constants';
 import { Alert, AlertSeverity, AlertType, AlertWorkflowStatus, SosState } from '../../core/models';
@@ -75,7 +76,7 @@ import {
               </button>
             }
           </div>
-        } @else {
+        } @else if (useMocks) {
           <button
             type="button"
             (click)="emergenciesApi.resetSos()"
@@ -111,26 +112,28 @@ import {
             }
           </ol>
 
-          <div class="mt-4 flex flex-wrap items-center gap-3">
-            @if (sos.sosState === 'QUEUED_OFFLINE' || sos.sosState === 'LOCAL_ACTIVATED') {
-              <button
-                type="button"
-                (click)="emergenciesApi.simulateTransmit()"
-                class="touch-target px-4 rounded-[var(--radius)] bg-[var(--warn)] text-[var(--accent-contrast)] font-semibold text-sm border-0 cursor-pointer"
-              >
-                Simuler transmission (Démo)
-              </button>
-            }
-            @if (sos.sosState === 'TRANSMITTED') {
-              <button
-                type="button"
-                (click)="emergenciesApi.simulateAcknowledge()"
-                class="touch-target px-4 rounded-[var(--radius)] bg-[var(--ok)] text-white font-semibold text-sm border-0 cursor-pointer"
-              >
-                Simuler acquittement QG (Démo)
-              </button>
-            }
-          </div>
+          @if (useMocks) {
+            <div class="mt-4 flex flex-wrap items-center gap-3">
+              @if (sos.sosState === 'QUEUED_OFFLINE' || sos.sosState === 'LOCAL_ACTIVATED') {
+                <button
+                  type="button"
+                  (click)="emergenciesApi.simulateTransmit()"
+                  class="touch-target px-4 rounded-[var(--radius)] bg-[var(--warn)] text-[var(--accent-contrast)] font-semibold text-sm border-0 cursor-pointer"
+                >
+                  Simuler transmission (Démo)
+                </button>
+              }
+              @if (sos.sosState === 'TRANSMITTED') {
+                <button
+                  type="button"
+                  (click)="emergenciesApi.simulateAcknowledge()"
+                  class="touch-target px-4 rounded-[var(--radius)] bg-[var(--ok)] text-white font-semibold text-sm border-0 cursor-pointer"
+                >
+                  Simuler acquittement QG (Démo)
+                </button>
+              }
+            </div>
+          }
 
           <!-- Consignes de sécurité hors ligne -->
           <div class="mt-4 p-3 rounded-[var(--radius-sm)] bg-[var(--surface)] border border-[var(--border)] text-xs text-[var(--text)]">
@@ -142,47 +145,49 @@ import {
       }
     </section>
 
-    <!-- Simulateur de règles (pour tester alert-rules.json) -->
-    <section class="cockpit-card p-4 mb-6" aria-labelledby="sim-rules-title">
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <h3 id="sim-rules-title" class="font-display text-base font-bold uppercase tracking-wider m-0 text-[var(--text)]">
-          Tester le moteur de règles (src/assets/alert-rules.json)
-        </h3>
-        <span class="text-xs text-[var(--text-muted)]">
-          Anti-répétition active : {{ alertsApi.settings().antiRepeatMinutes }} min
-        </span>
-      </div>
-      <div class="flex flex-wrap gap-2">
-        <button
-          type="button"
-          (click)="simulateRule('heatstroke')"
-          class="touch-target px-3 rounded-[var(--radius-sm)] bg-[var(--critical-bg)] text-[var(--critical)] border border-[var(--critical)]/40 text-xs font-semibold cursor-pointer"
-        >
-          Simuler Coup de chaleur (CRITICAL)
-        </button>
-        <button
-          type="button"
-          (click)="simulateRule('snake_detected')"
-          class="touch-target px-3 rounded-[var(--radius-sm)] bg-[var(--critical-bg)] text-[var(--critical)] border border-[var(--critical)]/40 text-xs font-semibold cursor-pointer"
-        >
-          Simuler Serpent {{ robotSensor }} (CRITICAL)
-        </button>
-        <button
-          type="button"
-          (click)="simulateRule('storm')"
-          class="touch-target px-3 rounded-[var(--radius-sm)] bg-[var(--warn-bg)] text-[var(--warn)] border border-[var(--warn)]/40 text-xs font-semibold cursor-pointer"
-        >
-          Simuler Orage &gt; 60 km/h (WARNING)
-        </button>
-        <button
-          type="button"
-          (click)="simulateRule('low_vigilance')"
-          class="touch-target px-3 rounded-[var(--radius-sm)] bg-[var(--warn-bg)] text-[var(--warn)] border border-[var(--warn)]/40 text-xs font-semibold cursor-pointer"
-        >
-          Simuler Vigilance &lt; 40 (WARNING)
-        </button>
-      </div>
-    </section>
+    @if (useMocks) {
+      <!-- Simulateur de règles (pour tester alert-rules.json) -->
+      <section class="cockpit-card p-4 mb-6" aria-labelledby="sim-rules-title">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h3 id="sim-rules-title" class="font-display text-base font-bold uppercase tracking-wider m-0 text-[var(--text)]">
+            Tester le moteur de règles (src/assets/alert-rules.json)
+          </h3>
+          <span class="text-xs text-[var(--text-muted)]">
+            Anti-répétition active : {{ alertsApi.settings().antiRepeatMinutes }} min
+          </span>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button
+            type="button"
+            (click)="simulateRule('heatstroke')"
+            class="touch-target px-3 rounded-[var(--radius-sm)] bg-[var(--critical-bg)] text-[var(--critical)] border border-[var(--critical)]/40 text-xs font-semibold cursor-pointer"
+          >
+            Simuler Coup de chaleur (CRITICAL)
+          </button>
+          <button
+            type="button"
+            (click)="simulateRule('snake_detected')"
+            class="touch-target px-3 rounded-[var(--radius-sm)] bg-[var(--critical-bg)] text-[var(--critical)] border border-[var(--critical)]/40 text-xs font-semibold cursor-pointer"
+          >
+            Simuler Serpent {{ robotSensor }} (CRITICAL)
+          </button>
+          <button
+            type="button"
+            (click)="simulateRule('storm')"
+            class="touch-target px-3 rounded-[var(--radius-sm)] bg-[var(--warn-bg)] text-[var(--warn)] border border-[var(--warn)]/40 text-xs font-semibold cursor-pointer"
+          >
+            Simuler Orage &gt; 60 km/h (WARNING)
+          </button>
+          <button
+            type="button"
+            (click)="simulateRule('low_vigilance')"
+            class="touch-target px-3 rounded-[var(--radius-sm)] bg-[var(--warn-bg)] text-[var(--warn)] border border-[var(--warn)]/40 text-xs font-semibold cursor-pointer"
+          >
+            Simuler Vigilance &lt; 40 (WARNING)
+          </button>
+        </div>
+      </section>
+    }
 
     <!-- Filtres -->
     <div class="cockpit-card p-4 mb-4 flex flex-wrap items-end gap-4">
@@ -309,6 +314,7 @@ export class AlertsPage {
   protected readonly alertsApi = inject(ALERTS_API);
   protected readonly emergenciesApi = inject(EMERGENCIES_API);
 
+  protected readonly useMocks = environment.useMocks;
   protected readonly robotSensor = ROBOT_SENSOR_NAME;
   protected readonly currentSos = this.emergenciesApi.currentSos;
   protected readonly confirmStepOne = signal(false);

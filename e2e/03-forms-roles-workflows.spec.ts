@@ -1,8 +1,15 @@
 import { expect, test, type Page } from '@playwright/test';
 
 async function loginAs(page: Page, role: 'EXPLORER' | 'REMOTE_OPERATOR' | 'ADMIN'): Promise<void> {
+  const emails = {
+    EXPLORER: 'explorer@namib.org',
+    REMOTE_OPERATOR: 'operator@namib.org',
+    ADMIN: 'admin@namib.org',
+  };
   await page.goto('/login');
-  await page.getByRole('button', { name: new RegExp(`^${role}`, 'i') }).click();
+  await page.locator('#login-email').fill(emails[role]);
+  await page.locator('#login-password').fill('demo');
+  await page.getByRole('button', { name: 'Se connecter' }).click();
   await page.waitForURL(role === 'REMOTE_OPERATOR' ? '**/remote' : '**/dashboard');
   const btn = page.getByRole('button', { name: "J'AI VU" });
   for (let i = 0; i < 3; i++) {

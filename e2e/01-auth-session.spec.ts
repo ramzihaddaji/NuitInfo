@@ -21,8 +21,10 @@ test.describe('Authentification, Inscription & Session', () => {
     await page.getByRole('button', { name: 'Se connecter' }).click();
     await expect(page.getByText('Identifiants invalides ou serveur indisponible.')).toBeVisible();
 
-    // 2. Successful login via EXPLORER quick button
-    await page.getByRole('button', { name: /EXPLORER/i }).click();
+    // 2. Successful login via EXPLORER form
+    await page.locator('#login-email').fill('explorer@namib.org');
+    await page.locator('#login-password').fill('demo');
+    await page.getByRole('button', { name: 'Se connecter' }).click();
     await page.waitForURL('**/dashboard');
     await dismissCriticalModalIfPresent(page);
 
@@ -62,7 +64,9 @@ test.describe('Authentification, Inscription & Session', () => {
 
   test('Expiration du token en cours de session (401 -> redirection login)', async ({ page }) => {
     await page.goto('/login');
-    await page.getByRole('button', { name: /EXPLORER/i }).click();
+    await page.locator('#login-email').fill('explorer@namib.org');
+    await page.locator('#login-password').fill('demo');
+    await page.getByRole('button', { name: 'Se connecter' }).click();
     await page.waitForURL('**/dashboard');
     await dismissCriticalModalIfPresent(page);
 

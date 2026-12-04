@@ -57,6 +57,7 @@ describe('HttpEmergencyService', () => {
     expect(ackReq.request.body).toEqual({ acknowledgedBy: 'Star Command' });
     ackReq.flush({ ...service.currentSos()!, sosState: 'ACKNOWLEDGED', acknowledgedBy: 'Star Command' });
 
-    expect(service.currentSos()?.sosState).toBe('ACKNOWLEDGED');
+    expect(service.currentSos()).toBeNull();
+    expect(service.history()[0]?.sosState).toBe('ACKNOWLEDGED');
   });
 });

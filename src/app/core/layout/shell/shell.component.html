@@ -243,7 +243,7 @@
             <div class="text-sm font-semibold text-[var(--text)]">{{ user().name }}</div>
             <div class="text-xs text-[var(--text-muted)]">{{ user().email }}</div>
           </div>
-          @if (demoToolsEnabled) {
+          @if (demoToolsEnabled && useMocks) {
             <button mat-menu-item (click)="switchRole('EXPLORER')">
               <span class="material-symbols-outlined mr-2" aria-hidden="true">hiking</span>
               <span>Rôle : Explorateur</span>

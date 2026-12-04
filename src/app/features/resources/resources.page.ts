@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import type { EChartsOption } from 'echarts';
 import { RESOURCES_API } from '../../core/api/api-tokens';
@@ -145,9 +145,18 @@ export class ResourcesPage {
   protected readonly consumeError = signal<string>('');
 
   protected readonly consumeForm = this.fb.nonNullable.group({
-    resourceId: ['res-water', Validators.required],
+    resourceId: ['', Validators.required],
     amount: [1, [Validators.required, Validators.min(0.1)]],
   });
+
+  constructor() {
+    effect(() => {
+      const list = this.resources();
+      if (list.length > 0 && !list.some((r) => r.id === this.consumeForm.controls.resourceId.value)) {
+        this.consumeForm.controls.resourceId.setValue(list[0].id);
+      }
+    });
+  }
 
   protected readonly resourceChart = computed<EChartsOption>(() => {
     const list = this.resources();

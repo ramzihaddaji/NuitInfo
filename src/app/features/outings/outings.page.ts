@@ -547,6 +547,9 @@ export class OutingsPage {
     };
     try {
       await this.outingsApi.saveOuting(outing);
+      if (status === 'IN_PROGRESS') {
+        await this.outingsApi.startOuting(outing.id);
+      }
       this.wizardStep.set(1);
     } catch (err: unknown) {
       this.outingFieldErrors.set(extractFieldErrors(err));

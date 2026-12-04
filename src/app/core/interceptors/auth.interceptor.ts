@@ -32,7 +32,11 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   return next(cloned).pipe(
     catchError((err: unknown) => {
       if (err instanceof HttpErrorResponse && targetsBackend) {
-        if (err.status === 401 && !req.url.endsWith('/api/auth/login')) {
+        if (
+          err.status === 401 &&
+          !req.url.endsWith('/api/auth/login') &&
+          !req.url.endsWith('/api/auth/register')
+        ) {
           auth.logout();
           void router.navigate(['/login']);
         } else if (err.status === 403) {
