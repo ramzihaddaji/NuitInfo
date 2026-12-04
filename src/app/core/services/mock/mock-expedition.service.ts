@@ -25,6 +25,7 @@ export class MockExpeditionService implements ExpeditionApi {
     }
 
     return {
+      id: 'exp-namib-01',
       name: this.store.expeditionName(),
       sector: this.store.sector(),
       dayNumber: this.store.dayNumber(),

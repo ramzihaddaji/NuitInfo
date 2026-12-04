@@ -12,6 +12,16 @@ export const authGuard: CanActivateFn = () => {
   return router.createUrlTree(['/login']);
 };
 
+export const guestGuard: CanActivateFn = () => {
+  const auth = inject(AUTH_API);
+  const router = inject(Router);
+  if (!auth.isAuthenticated()) {
+    return true;
+  }
+  const role = auth.currentUser()?.role;
+  return router.createUrlTree([role === 'REMOTE_OPERATOR' ? '/remote' : '/dashboard']);
+};
+
 export function roleGuard(allowedRoles: UserRole[]): CanActivateFn {
   return () => {
     const auth = inject(AUTH_API);

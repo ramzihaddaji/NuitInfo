@@ -1,30 +1,45 @@
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
+import { environment } from '../../../environments/environment';
 import { AUTH_API } from '../api/api-tokens';
 
-/**
- * Intercepteur HTTP prêt pour le futur backend Spring Boot (JWT).
- * N'injecte pas l'en-tête Authorization sur les appels externes (ex. Open-Meteo).
- */
+function isApiRequest(url: string): boolean {
+  if (url.startsWith('/api')) {
+    return true;
+  }
+  if (environment.apiBaseUrl && url.startsWith(environment.apiBaseUrl)) {
+    return true;
+  }
+  return false;
+}
+
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const auth = inject(AUTH_API);
   const router = inject(Router);
+  const snackBar = inject(MatSnackBar);
 
-  const isExternal = req.url.startsWith('https://api.open-meteo.com');
+  const targetsBackend = isApiRequest(req.url);
   const token = auth.token();
 
   const cloned =
-    !isExternal && token
+    targetsBackend && token
       ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } })
       : req;
 
   return next(cloned).pipe(
     catchError((err: unknown) => {
-      if (err instanceof HttpErrorResponse && err.status === 401 && !isExternal) {
-        auth.logout();
-        void router.navigate(['/login']);
+      if (err instanceof HttpErrorResponse && targetsBackend) {
+        if (err.status === 401 && !req.url.endsWith('/api/auth/login')) {
+          auth.logout();
+          void router.navigate(['/login']);
+        } else if (err.status === 403) {
+          snackBar.open('Droits insuffisants pour effectuer cette action.', 'Fermer', {
+            duration: 4000,
+          });
+        }
       }
       return throwError(() => err);
     })

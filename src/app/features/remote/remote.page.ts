@@ -9,9 +9,9 @@ import {
   HEALTH_API,
   LOCATIONS_API,
   RESOURCES_API,
+  TASKS_API,
   VIGILANCE_API,
 } from '../../core/api/api-tokens';
-import { MockTasksService } from '../../core/services/mock/mock-tasks.service';
 import {
   DataStateBadgeComponent,
   SectionHeaderComponent,
@@ -105,7 +105,7 @@ import { NamibMapComponent } from '../../shared/components/namib-map/namib-map.c
           </div>
         }
         <div class="pt-3 border-t border-[var(--border)] text-xs text-[var(--text-muted)]">
-          <div>Tâches accomplies : <strong class="font-mono-num">{{ tasksMock.completionRate() }} %</strong></div>
+          <div>Tâches accomplies : <strong class="font-mono-num">{{ completionRate() }} %</strong></div>
           <div>Alertes actives : <strong class="font-mono-num">{{ alertsApi.activeAlerts().length }}</strong></div>
           <div>Ressources suivies : <strong class="font-mono-num">{{ resourcesApi.resources().length }}</strong></div>
         </div>
@@ -159,7 +159,14 @@ export class RemotePage {
   protected readonly resourcesApi = inject(RESOURCES_API);
   protected readonly healthApi = inject(HEALTH_API);
   protected readonly assistanceApi = inject(ASSISTANCE_API);
-  protected readonly tasksMock = inject(MockTasksService);
+  protected readonly tasksApi = inject(TASKS_API);
+
+  protected readonly completionRate = computed(() => {
+    const all = this.tasksApi.tasks();
+    if (all.length === 0) return 100;
+    const done = all.filter((t) => t.status === 'FAIT').length;
+    return Math.round((done / all.length) * 100);
+  });
 
   protected draftMessage = '';
   protected readonly latestHealth = computed(() => this.healthApi.measurements()[0] ?? null);

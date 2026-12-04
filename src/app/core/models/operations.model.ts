@@ -17,6 +17,8 @@ export interface ResourceItem extends BaseEntity {
   unit: string;
   dailyConsumption: number;
   assumptionNote: string;
+  autonomyHours?: number | null;
+  autonomyDays?: number | null;
 }
 
 export type OutingDifficulty = 'EASY' | 'MODERATE' | 'EXTREME';
@@ -25,8 +27,8 @@ export type OutingStatus = 'PLANNED' | 'IN_PROGRESS' | 'COMPLETED' | 'POSTPONED'
 
 export interface OutingItem {
   id: string;
-  name: string;
-  quantity: number;
+  label: string;
+  recommendedQuantity: number;
   unit: string;
   category: ResourceCategory;
   checked: boolean;
@@ -79,6 +81,7 @@ export interface RobotStatus extends BaseEntity {
   availableSensors: string[];
   warnings: string[];
   snakeDetectionNote?: string;
+  assistanceState?: 'IDLE' | 'SENT_LOCAL' | 'PENDING' | 'ACCEPTED';
 }
 
 export interface RobotTelemetry extends BaseEntity {

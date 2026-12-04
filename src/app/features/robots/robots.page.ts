@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import type { EChartsOption } from 'echarts';
 import { LOCATIONS_API, ROBOTS_API } from '../../core/api/api-tokens';
 import { ROBOT_4X4_NAME, ROBOT_SENSOR_NAME } from '../../core/constants/robots.constants';
-import { MockRobotsService } from '../../core/services/mock/mock-robots.service';
 import {
   DataStateBadgeComponent,
   GaugeComponent,
@@ -132,7 +131,6 @@ import { EchartBoxComponent } from '../../shared/components/echart-box/echart-bo
 })
 export class RobotsPage {
   protected readonly robotsApi = inject(ROBOTS_API);
-  protected readonly robotsMock = inject(MockRobotsService);
   private readonly locationsApi = inject(LOCATIONS_API);
 
   protected readonly robot4x4 = ROBOT_4X4_NAME;
@@ -140,7 +138,8 @@ export class RobotsPage {
   protected readonly confirmAssist = signal(false);
 
   protected readonly assistStateLabel = computed(() => {
-    switch (this.robotsMock.qrx16AssistanceState()) {
+    const qrx16 = this.robotsApi.robots().find((r) => r.robotName === this.robot4x4);
+    switch (qrx16?.assistanceState ?? 'IDLE') {
       case 'IDLE':
         return 'Aucune demande';
       case 'SENT_LOCAL':
@@ -148,7 +147,7 @@ export class RobotsPage {
       case 'PENDING':
         return 'En attente (hors ligne)';
       case 'ACCEPTED':
-        return 'Acceptée par QrX16 (simulé)';
+        return 'Acceptée par QrX16';
     }
   });
 
@@ -169,7 +168,7 @@ export class RobotsPage {
 
   sendAssist(): void {
     this.confirmAssist.set(false);
-    this.robotsMock.requestQrx16Assistance();
+    this.robotsApi.requestQrx16Assistance();
   }
 
   robotPositionLabel(name: string): string {

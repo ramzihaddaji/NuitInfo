@@ -3,7 +3,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import type { EChartsOption } from 'echarts';
 import { RESOURCES_API } from '../../core/api/api-tokens';
 import { ResourceItem } from '../../core/models';
-import { computeAutonomyDays, computeAutonomyHours } from '../../core/services/mock/mock-resources.service';
+import { computeAutonomyDays, computeAutonomyHours } from '../../core/utils/domain-helpers';
 import {
   DataStateBadgeComponent,
   GaugeComponent,
@@ -195,10 +195,10 @@ export class ResourcesPage {
 
   formatAutonomy(res: ResourceItem): string {
     if (res.category === 'WATER') {
-      const h = computeAutonomyHours(res.quantity, res.dailyConsumption);
+      const h = computeAutonomyHours(res);
       return h !== null ? `${h} heures` : 'N/A';
     }
-    const d = computeAutonomyDays(res.quantity, res.dailyConsumption);
+    const d = computeAutonomyDays(res);
     return d !== null ? `${d} jours` : 'N/A';
   }
 }

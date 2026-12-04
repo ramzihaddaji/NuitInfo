@@ -1,4 +1,5 @@
 import { Injectable, computed, signal } from '@angular/core';
+import { environment } from '../../../../environments/environment';
 import { ROBOT_4X4_NAME, ROBOT_SENSOR_NAME } from '../../constants/robots.constants';
 import {
   AssistanceMessage,
@@ -102,8 +103,8 @@ export class SimulationStore {
   // Messagerie QG
   readonly assistanceMessages = signal<AssistanceMessage[]>(this.createInitialMessages());
 
-  // Tick de simulation
-  readonly tickEnabled = signal<boolean>(true);
+  // Tick de simulation (uniquement actif en mode mock)
+  readonly tickEnabled = signal<boolean>(environment.useMocks);
   readonly tickIntervalMs = signal<number>(6000);
   private tickTimer: ReturnType<typeof setInterval> | null = null;
   private onTickCallback: (() => void) | null = null;
@@ -132,12 +133,14 @@ export class SimulationStore {
 
   registerTickListener(cb: () => void): void {
     this.onTickCallback = cb;
-    this.startTick();
+    if (environment.useMocks) {
+      this.startTick();
+    }
   }
 
   startTick(): void {
     this.stopTick();
-    if (!this.tickEnabled()) return;
+    if (!environment.useMocks || !this.tickEnabled()) return;
     this.tickTimer = setInterval(() => {
       if (this.tickEnabled()) {
         this.applyRealisticDrift();

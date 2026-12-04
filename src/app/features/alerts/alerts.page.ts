@@ -3,7 +3,6 @@ import { FormsModule } from '@angular/forms';
 import { ALERTS_API, EMERGENCIES_API } from '../../core/api/api-tokens';
 import { ROBOT_SENSOR_NAME } from '../../core/constants/robots.constants';
 import { Alert, AlertSeverity, AlertType, AlertWorkflowStatus, SosState } from '../../core/models';
-import { MockAlertsService } from '../../core/services/mock/mock-alerts.service';
 import {
   DataStateBadgeComponent,
   EmptyStateComponent,
@@ -309,7 +308,6 @@ import {
 export class AlertsPage {
   protected readonly alertsApi = inject(ALERTS_API);
   protected readonly emergenciesApi = inject(EMERGENCIES_API);
-  private readonly mockAlerts = inject(MockAlertsService);
 
   protected readonly robotSensor = ROBOT_SENSOR_NAME;
   protected readonly currentSos = this.emergenciesApi.currentSos;
@@ -354,14 +352,58 @@ export class AlertsPage {
     return order.indexOf(current) >= order.indexOf(step);
   }
 
-  async simulateRule(rule: 'heatstroke' | 'snake_detected' | 'storm' | 'low_vigilance'): Promise<void> {
-    const payloads: Record<typeof rule, Record<string, unknown>> = {
-      heatstroke: { physio: { bodyTemp: 39.1 }, camp: { temp: 46.5 } },
-      snake_detected: { robots: { ch2019: { snakeDetected: true } } },
-      storm: { weather: { gust3h: 74 } },
-      low_vigilance: { mobile: { vigilanceScore: 34 } },
+  simulateRule(rule: 'heatstroke' | 'snake_detected' | 'storm' | 'low_vigilance'): void {
+    const presets: Record<typeof rule, Omit<Alert, 'id' | 'createdAt' | 'updatedAt'>> = {
+      heatstroke: {
+        ruleId: 'heatstroke',
+        type: 'HEALTH_ALERT',
+        severity: 'CRITICAL',
+        status: 'ACTIVE',
+        title: 'Risque élevé de coup de chaleur',
+        message: 'Risque de coup de chaleur : reporter la sortie, s’hydrater, chercher l’ombre.',
+        recommendedAction: 'Rester à l’abri au camp et activer le refroidissement.',
+        sourceLabel: 'Simulation règle',
+        source: 'WEB',
+        syncState: 'LOCAL',
+      },
+      snake_detected: {
+        ruleId: 'snake_detected',
+        type: 'ROBOT_ALERT',
+        severity: 'CRITICAL',
+        status: 'ACTIVE',
+        title: 'Détection serpent signalée (CH2019)',
+        message: 'Risque faune : le capteur de CH2019 signale une présence potentielle de serpent.',
+        recommendedAction: 'Maintenir une distance de sécurité et contourner le secteur.',
+        sourceLabel: 'Simulation règle',
+        source: 'WEB',
+        syncState: 'LOCAL',
+      },
+      storm: {
+        ruleId: 'storm',
+        type: 'TEMPERATURE_ALERT',
+        severity: 'WARNING',
+        status: 'ACTIVE',
+        title: "Risque d'orage / vent violent (3h)",
+        message: 'Risque météorologique : rafales prévues > 60 km/h dans les 3 prochaines heures.',
+        recommendedAction: 'Sécuriser le camp et différer toute sortie.',
+        sourceLabel: 'Simulation règle',
+        source: 'WEB',
+        syncState: 'LOCAL',
+      },
+      low_vigilance: {
+        ruleId: 'low_vigilance',
+        type: 'HEALTH_ALERT',
+        severity: 'WARNING',
+        status: 'ACTIVE',
+        title: 'Vigilance en baisse (< 40)',
+        message: 'Risque de fatigue avancée : score de vigilance inférieur à 40/100.',
+        recommendedAction: 'Effectuer une pause à l’ombre et s’hydrater.',
+        sourceLabel: 'Simulation règle',
+        source: 'WEB',
+        syncState: 'LOCAL',
+      },
     };
-    await this.mockAlerts.evaluateTelemetry(payloads[rule]);
+    this.alertsApi.triggerAlert(presets[rule]);
   }
 
   statusLabel(status: AlertWorkflowStatus): string {

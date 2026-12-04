@@ -7,6 +7,7 @@ import { ConnectivityState, StatusLevel } from './common.model';
 export type AlertItem = Alert;
 
 export interface ExpeditionSummary {
+  id: string;
   name: string;
   sector: string;
   dayNumber: number;

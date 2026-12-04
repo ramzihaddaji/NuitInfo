@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { environment } from '../../../environments/environment';
 import { AUTH_API } from '../../core/api/api-tokens';
 import { UserRole } from '../../core/models';
 import { DataStateBadgeComponent } from '../../shared/components';
@@ -8,7 +9,7 @@ import { DataStateBadgeComponent } from '../../shared/components';
 @Component({
   selector: 'app-login-page',
   standalone: true,
-  imports: [ReactiveFormsModule, DataStateBadgeComponent],
+  imports: [ReactiveFormsModule, RouterLink, DataStateBadgeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
@@ -95,40 +96,23 @@ import { DataStateBadgeComponent } from '../../shared/components';
           </button>
         </form>
 
-        <!-- Comptes de démo -->
-        <div class="mt-6 pt-5 border-t border-[var(--border)]">
-          <div class="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-3">
-            Connexion rapide (comptes de démo simulés)
+        @if (errorMessage()) {
+          <div class="mt-3 p-3 rounded-[var(--radius-sm)] bg-[var(--critical)]/15 border border-[var(--critical)] text-xs font-medium text-[var(--critical)]">
+            {{ errorMessage() }}
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            <button
-              type="button"
-              (click)="loginDemo('EXPLORER')"
-              class="touch-target px-3 py-2 rounded-[var(--radius-sm)] bg-[var(--surface)] hover:border-[var(--primary)] border border-[var(--border-strong)] text-[var(--text)] text-xs font-semibold cursor-pointer flex flex-col items-center justify-center"
-            >
-              <span>EXPLORER</span>
-              <span class="text-[10px] font-normal text-[var(--text-muted)]">Dr. Amira B.</span>
-            </button>
+        }
 
-            <button
-              type="button"
-              (click)="loginDemo('REMOTE_OPERATOR')"
-              class="touch-target px-3 py-2 rounded-[var(--radius-sm)] bg-[var(--surface)] hover:border-[var(--primary)] border border-[var(--border-strong)] text-[var(--text)] text-xs font-semibold cursor-pointer flex flex-col items-center justify-center"
-            >
-              <span>REMOTE_OPERATOR</span>
-              <span class="text-[10px] font-normal text-[var(--text-muted)]">QG Star Command</span>
-            </button>
-
-            <button
-              type="button"
-              (click)="loginDemo('ADMIN')"
-              class="touch-target px-3 py-2 rounded-[var(--radius-sm)] bg-[var(--surface)] hover:border-[var(--primary)] border border-[var(--border-strong)] text-[var(--text)] text-xs font-semibold cursor-pointer flex flex-col items-center justify-center"
-            >
-              <span>ADMIN</span>
-              <span class="text-[10px] font-normal text-[var(--text-muted)]">Démo & Config</span>
-            </button>
-          </div>
+        <div class="mt-5 pt-4 border-t border-[var(--border)] text-center text-sm text-[var(--text-muted)]">
+          Pas encore de compte ?
+          <a
+            routerLink="/signup"
+            class="font-semibold text-[var(--primary)] hover:underline ml-1"
+          >
+            Créer un compte
+          </a>
         </div>
+
+
       </div>
     </div>
   `,
@@ -138,11 +122,13 @@ export class LoginPage {
   private readonly authApi = inject(AUTH_API);
   private readonly router = inject(Router);
 
+  protected readonly demoToolsEnabled = environment.demoTools;
   protected readonly submitting = signal(false);
+  protected readonly errorMessage = signal<string | null>(null);
 
   protected readonly form = this.fb.nonNullable.group({
-    email: ['amira.benali@namib-mission.org', [Validators.required, Validators.email]],
-    password: ['namib2026', [Validators.required, Validators.minLength(4)]],
+    email: ['explorer@namib.org', [Validators.required, Validators.email]],
+    password: ['demo', [Validators.required, Validators.minLength(4)]],
   });
 
   async onSubmit(): Promise<void> {
@@ -151,15 +137,40 @@ export class LoginPage {
       return;
     }
     this.submitting.set(true);
-    const { email, password } = this.form.getRawValue();
-    const user = await this.authApi.login(email, password);
-    this.submitting.set(false);
-    this.redirectByRole(user.role);
+    this.errorMessage.set(null);
+    try {
+      const { email, password } = this.form.getRawValue();
+      const user = await this.authApi.login(email, password);
+      this.redirectByRole(user.role);
+    } catch {
+      this.errorMessage.set('Identifiants invalides ou serveur indisponible.');
+    } finally {
+      this.submitting.set(false);
+    }
   }
 
-  loginDemo(role: UserRole): void {
-    const user = this.authApi.loginAsDemo(role);
-    this.redirectByRole(user.role);
+  async loginDemo(role: UserRole): Promise<void> {
+    if (!this.demoToolsEnabled) return;
+    this.submitting.set(true);
+    this.errorMessage.set(null);
+    try {
+      if (environment.useMocks) {
+        const user = this.authApi.loginAsDemo(role);
+        this.redirectByRole(user.role);
+      } else {
+        const emailMap: Record<UserRole, string> = {
+          EXPLORER: 'explorer@namib.org',
+          REMOTE_OPERATOR: 'operator@namib.org',
+          ADMIN: 'admin@namib.org',
+        };
+        const user = await this.authApi.login(emailMap[role], 'demo');
+        this.redirectByRole(user.role);
+      }
+    } catch {
+      this.errorMessage.set('Connexion démo impossible (vérifiez que le backend tourne).');
+    } finally {
+      this.submitting.set(false);
+    }
   }
 
   private redirectByRole(role: UserRole): void {

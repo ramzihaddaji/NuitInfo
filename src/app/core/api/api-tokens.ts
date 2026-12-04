@@ -24,6 +24,7 @@ export interface AuthApi {
   readonly isAuthenticated: Signal<boolean>;
   readonly token: Signal<string | null>;
   login(email: string, password: string, role?: UserRole): Promise<UserProfile>;
+  register(email: string, password: string, displayName: string): Promise<UserProfile>;
   loginAsDemo(role: UserRole): UserProfile;
   logout(): void;
   me(): UserProfile | null;
@@ -69,15 +70,16 @@ export interface VigilanceApi {
 
 export interface OutingsApi {
   readonly outings: Signal<Outing[]>;
-  saveOuting(outing: Outing): void;
-  startOuting(id: string): void;
+  saveOuting(outing: Outing): void | Promise<void>;
+  startOuting(id: string): void | Promise<void>;
 }
 
 export interface TasksApi {
   readonly tasks: Signal<PlannedTask[]>;
   toggleStep(taskId: string, stepId: string): void;
   markCompleted(taskId: string, proofNote?: string): void;
-  addTask(task: Omit<PlannedTask, 'id' | 'createdAt' | 'updatedAt'>): void;
+  addTask(task: Omit<PlannedTask, 'id' | 'createdAt' | 'updatedAt'>): void | Promise<void>;
+  deleteTask(taskId: string): void;
 }
 
 export interface AssistanceApi {
@@ -88,6 +90,7 @@ export interface AssistanceApi {
 export interface RobotsApi {
   readonly robots: Signal<RobotStatus[]>;
   readonly telemetry: Signal<RobotTelemetry[]>;
+  requestQrx16Assistance(): void;
 }
 
 export interface ResourcesApi {

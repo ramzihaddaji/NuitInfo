@@ -1,12 +1,20 @@
 import { Routes } from '@angular/router';
-import { authGuard, roleGuard } from './core/guards/auth.guard';
+import { environment } from '../environments/environment';
+import { authGuard, guestGuard, roleGuard } from './core/guards/auth.guard';
 import { ShellComponent } from './core/layout/shell/shell.component';
 
 export const routes: Routes = [
   {
     path: 'login',
     title: 'Connexion — Explorer Assistant',
+    canActivate: [guestGuard],
     loadComponent: () => import('./features/login/login.page').then((m) => m.LoginPage),
+  },
+  {
+    path: 'signup',
+    title: 'Inscription — Explorer Assistant',
+    canActivate: [guestGuard],
+    loadComponent: () => import('./features/signup/signup.page').then((m) => m.SignupPage),
   },
   {
     path: '',
@@ -75,7 +83,7 @@ export const routes: Routes = [
       {
         path: 'demo',
         title: 'Scénarios Démo — Explorer Assistant',
-        canActivate: [roleGuard(['ADMIN'])],
+        canActivate: [() => environment.demoTools, roleGuard(['ADMIN'])],
         loadComponent: () => import('./features/demo/demo.page').then((m) => m.DemoPage),
       },
       {

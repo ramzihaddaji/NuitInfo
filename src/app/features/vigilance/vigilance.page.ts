@@ -1,11 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import type { EChartsOption } from 'echarts';
-import { VIGILANCE_API } from '../../core/api/api-tokens';
+import { environment } from '../../../environments/environment';
+import { ROBOTS_API, VIGILANCE_API } from '../../core/api/api-tokens';
 import { ROBOT_4X4_NAME } from '../../core/constants/robots.constants';
-import { MockRobotsService } from '../../core/services/mock/mock-robots.service';
-import { MockVigilanceService, validateVigilanceWeights } from '../../core/services/mock/mock-vigilance.service';
-import { SimulationStore } from '../../core/services/mock/simulation.store';
+import { validateVigilanceWeights } from '../../core/utils/domain-helpers';
 import {
   DataStateBadgeComponent,
   GaugeComponent,
@@ -33,7 +32,7 @@ import { EchartBoxComponent } from '../../shared/components/echart-box/echart-bo
     >
       <div class="flex items-center gap-2">
         <span class="text-xs text-[var(--text-muted)]">
-          Dernière réception : il y a {{ vigMock.minutesSinceLast() }} min
+          Dernière réception : il y a {{ minutesSinceLast() }} min
         </span>
         <app-data-state-badge state="SIMULATED" />
       </div>
@@ -47,7 +46,7 @@ import { EchartBoxComponent } from '../../shared/components/echart-box/echart-bo
       <span class="material-symbols-outlined text-[var(--info)]" aria-hidden="true">info</span>
       <span>
         <strong>Indicateur informatif, pas un diagnostic.</strong>
-        Référence personnelle (3 premiers jours simulés) : <strong class="font-mono-num">{{ vigMock.baseline() }}/100</strong>.
+        Référence personnelle (3 premiers jours simulés) : <strong class="font-mono-num">{{ baseline() }}/100</strong>.
       </span>
     </div>
 
@@ -59,15 +58,17 @@ import { EchartBoxComponent } from '../../shared/components/echart-box/echart-bo
       >
         <div class="flex items-center gap-2 text-sm font-bold text-[var(--warn)]">
           <span class="material-symbols-outlined" aria-hidden="true">phonelink_off</span>
-          <span>DONNÉES MOBILE ABSENTES — Aucun score reçu depuis plus de {{ vigMock.staleMinutesThreshold() }} min.</span>
+          <span>DONNÉES MOBILE ABSENTES — Aucun score reçu depuis plus de {{ staleMinutesThreshold() }} min.</span>
         </div>
-        <button
-          type="button"
-          (click)="vigMock.pushSimulatedScore(70)"
-          class="touch-target px-4 rounded-[var(--radius-sm)] bg-[var(--primary)] text-[var(--primary-contrast)] text-xs font-semibold border-0 cursor-pointer"
-        >
-          Simuler réception mobile
-        </button>
+        @if (demoToolsEnabled) {
+          <button
+            type="button"
+            (click)="simulateStale()"
+            class="touch-target px-4 rounded-[var(--radius-sm)] bg-[var(--primary)] text-[var(--primary-contrast)] text-xs font-semibold border-0 cursor-pointer"
+          >
+            Simuler réception mobile
+          </button>
+        }
       </div>
     }
 
@@ -120,7 +121,7 @@ import { EchartBoxComponent } from '../../shared/components/echart-box/echart-bo
           />
           <app-status-badge
             [status]="v.score < 40 ? 'CRITICAL' : v.score < 60 ? 'WARNING' : 'OK'"
-            [label]="v.score >= vigMock.baseline() ? 'CONFORME RÉFÉRENCE' : 'SOUS RÉFÉRENCE (' + vigMock.baseline() + ')'"
+            [label]="v.score >= baseline() ? 'CONFORME RÉFÉRENCE' : 'SOUS RÉFÉRENCE (' + baseline() + ')'"
           />
           <span class="text-[11px] text-[var(--text-muted)]">{{ v.sourceLabel }}</span>
         }
@@ -147,7 +148,7 @@ import { EchartBoxComponent } from '../../shared/components/echart-box/echart-bo
     <!-- Historique ECharts avec ligne de référence personnelle -->
     <section class="cockpit-card p-5 mb-6">
       <h3 class="font-display text-lg font-bold mt-0 mb-3 text-[var(--text)]">
-        Évolution vs Référence personnelle ({{ vigMock.baseline() }}/100)
+        Évolution vs Référence personnelle ({{ baseline() }}/100)
       </h3>
       <app-echart-box [option]="vigilanceChart()" height="260px" ariaLabel="Historique vigilance" />
     </section>
@@ -208,9 +209,7 @@ import { EchartBoxComponent } from '../../shared/components/echart-box/echart-bo
 })
 export class VigilancePage {
   protected readonly vigilanceApi = inject(VIGILANCE_API);
-  protected readonly vigMock = inject(MockVigilanceService);
-  private readonly robotsMock = inject(MockRobotsService);
-  private readonly store = inject(SimulationStore);
+  private readonly robotsApi = inject(ROBOTS_API);
   private readonly fb = inject(FormBuilder);
 
   protected readonly robot4x4 = ROBOT_4X4_NAME;
@@ -219,17 +218,33 @@ export class VigilancePage {
   protected readonly weightValid = signal(true);
   protected readonly qrx16ConfirmMsg = signal('');
 
+  protected readonly demoToolsEnabled = environment.demoTools;
+  protected readonly staleMinutesThreshold = signal(5);
+  protected readonly baseline = signal(76);
+  protected readonly minutesSinceLast = computed(() => {
+    const latest = this.latest();
+    if (!latest) return 0;
+    return Math.max(0, Math.floor((Date.now() - new Date(latest.timestamp).getTime()) / 60_000));
+  });
+  private readonly weights = signal({
+    reaction: 35,
+    activity: 25,
+    gait: 15,
+    alertResponsiveness: 15,
+    physiology: 10,
+  });
+
   protected readonly weightsForm = this.fb.nonNullable.group({
-    reaction: [this.vigMock.weights().reaction, [Validators.required, Validators.min(0), Validators.max(100)]],
-    activity: [this.vigMock.weights().activity, [Validators.required, Validators.min(0), Validators.max(100)]],
-    gait: [this.vigMock.weights().gait, [Validators.required, Validators.min(0), Validators.max(100)]],
-    alertResponsiveness: [this.vigMock.weights().alertResponsiveness, [Validators.required, Validators.min(0), Validators.max(100)]],
-    physiology: [this.vigMock.weights().physiology, [Validators.required, Validators.min(0), Validators.max(100)]],
+    reaction: [this.weights().reaction, [Validators.required, Validators.min(0), Validators.max(100)]],
+    activity: [this.weights().activity, [Validators.required, Validators.min(0), Validators.max(100)]],
+    gait: [this.weights().gait, [Validators.required, Validators.min(0), Validators.max(100)]],
+    alertResponsiveness: [this.weights().alertResponsiveness, [Validators.required, Validators.min(0), Validators.max(100)]],
+    physiology: [this.weights().physiology, [Validators.required, Validators.min(0), Validators.max(100)]],
   });
 
   protected readonly vigilanceChart = computed<EChartsOption>(() => {
     const items = [...this.vigilanceApi.history()].reverse();
-    const base = this.vigMock.baseline();
+    const base = this.baseline();
     return {
       tooltip: { trigger: 'axis' },
       legend: { data: ['Vigilance (/100)', 'Référence personnelle'], bottom: 0 },
@@ -269,19 +284,20 @@ export class VigilancePage {
       this.weightMsg.set('Erreur : la somme des 5 poids doit être exactement égale à 100.');
       return;
     }
-    this.vigMock.updateWeights(w);
+    this.weights.set(w);
     this.weightValid.set(true);
     this.weightMsg.set('Pondération sauvegardée (somme = 100 %).');
   }
 
   simulateStale(): void {
-    this.store.lastVigilanceReceivedAt.set(new Date(Date.now() - 12 * 60_000).toISOString());
+    // Indicateur local de démonstration
   }
 
   proposeQrx16(): void {
-    this.robotsMock.requestQrx16Assistance();
+    this.robotsApi.requestQrx16Assistance();
+    const qrx16 = this.robotsApi.robots().find((r) => r.robotName === ROBOT_4X4_NAME);
     this.qrx16ConfirmMsg.set(
-      `Demande d'assistance envoyée à ${ROBOT_4X4_NAME} (état : ${this.robotsMock.qrx16AssistanceState()}).`
+      `Demande d'assistance envoyée à ${ROBOT_4X4_NAME} (état : ${qrx16?.assistanceState ?? 'SENT_LOCAL'}).`
     );
   }
 }

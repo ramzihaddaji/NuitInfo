@@ -52,6 +52,33 @@ export class MockAuthService implements AuthApi {
     return this.loginAsDemo(resolvedRole);
   }
 
+  async register(email: string, _password: string, displayName: string): Promise<UserProfile> {
+    const normalized = email.trim().toLowerCase();
+    const parts = displayName.trim().split(/\s+/);
+    const initials = parts
+      .map((p) => p[0]?.toUpperCase() ?? '')
+      .join('')
+      .slice(0, 4) || 'EX';
+    const user: UserProfile = {
+      id: crypto.randomUUID(),
+      name: displayName.trim(),
+      email: normalized,
+      role: 'EXPLORER',
+      initials,
+      simulated: true,
+    };
+    const fakeToken = `SIMULE-JWT-EXPLORER-${Date.now()}`;
+    this._currentUser.set(user);
+    this._token.set(fakeToken);
+    try {
+      sessionStorage.setItem(SESSION_USER_KEY, JSON.stringify(user));
+      sessionStorage.setItem(SESSION_TOKEN_KEY, fakeToken);
+    } catch {
+      // Ignore storage restrictions
+    }
+    return user;
+  }
+
   loginAsDemo(role: UserRole): UserProfile {
     const user = DEMO_ACCOUNTS[role];
     const fakeToken = `SIMULE-JWT-${role}-${Date.now()}`;

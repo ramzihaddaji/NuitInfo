@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
-import { OUTINGS_API, TASKS_API } from '../../core/api/api-tokens';
+import { EXPEDITION_API, OUTINGS_API, TASKS_API } from '../../core/api/api-tokens';
 import { ROBOT_4X4_NAME } from '../../core/constants/robots.constants';
+import { extractFieldErrors } from '../../core/interceptors/error.interceptor';
 import {
   Outing,
   OutingDifficulty,
@@ -9,9 +10,7 @@ import {
   TaskCategory,
   TaskRecurrence,
 } from '../../core/models';
-import { generateOutingPack } from '../../core/services/mock/mock-outings.service';
-import { MockTasksService } from '../../core/services/mock/mock-tasks.service';
-import { SimulationStore } from '../../core/services/mock/simulation.store';
+import { generateOutingPack } from '../../core/utils/domain-helpers';
 import {
   DataStateBadgeComponent,
   GaugeComponent,
@@ -59,7 +58,7 @@ import {
               : 'bg-[var(--surface)] text-[var(--text)] border-[var(--border-strong)]'
           "
         >
-          Tâches planifiées ({{ tasksMock.completionRate() }} %)
+          Tâches planifiées ({{ completionRate() }} %)
         </button>
       </div>
     </app-section-header>
@@ -201,13 +200,13 @@ import {
               @for (item of generatedPack(); track item.id) {
                 <label class="p-3 rounded-[var(--radius-sm)] bg-[var(--surface)] border border-[var(--border)] flex items-center justify-between gap-2 cursor-pointer">
                   <div>
-                    <div class="text-sm font-semibold text-[var(--text)]">{{ item.name }}</div>
+                    <div class="text-sm font-semibold text-[var(--text)]">{{ item.label }}</div>
                     @if (item.indicativeNote) {
                       <div class="text-[11px] text-[var(--text-muted)]">{{ item.indicativeNote }}</div>
                     }
                   </div>
                   <span class="font-mono-num text-sm font-bold text-[var(--primary)]">
-                    {{ item.quantity }} {{ item.unit }}
+                    {{ item.recommendedQuantity }} {{ item.unit }}
                   </span>
                 </label>
               }
@@ -263,6 +262,14 @@ import {
               }
             </div>
 
+            @if (outingServerErrorEntries().length > 0) {
+              <div class="p-3 rounded-[var(--radius-sm)] bg-[var(--critical-bg)] border border-[var(--critical)] text-xs text-[var(--critical)]">
+                @for (entry of outingServerErrorEntries(); track entry[0]) {
+                  <div><strong>{{ entry[0] }}</strong> : {{ entry[1] }}</div>
+                }
+              </div>
+            }
+
             <div class="flex flex-wrap gap-3">
               <button
                 type="button"
@@ -311,7 +318,7 @@ import {
       <!-- Onglet Tâches planifiées -->
       <div class="cockpit-card p-4 mb-5 flex flex-wrap items-center justify-between gap-4">
         <div class="flex-1 min-w-56">
-          <app-gauge label="Taux de réalisation" [value]="tasksMock.completionRate()" unit="%" />
+          <app-gauge label="Taux de réalisation" [value]="completionRate()" unit="%" />
         </div>
         <div class="flex gap-2">
           @for (f of ['ALL', 'TODAY', 'OVERDUE']; track f) {
@@ -376,6 +383,11 @@ import {
         >
           Ajouter
         </button>
+        @if (taskForm.controls.title.errors?.['server']; as serverErr) {
+          <div class="w-full text-xs font-semibold text-[var(--critical)]">
+            Champ title : {{ serverErr }}
+          </div>
+        }
       </form>
 
       <!-- Liste des tâches -->
@@ -404,7 +416,7 @@ import {
                 }
                 <button
                   type="button"
-                  (click)="tasksMock.deleteTask(task.id)"
+                  (click)="tasksApi.deleteTask(task.id)"
                   class="touch-target px-2 rounded-[var(--radius-sm)] bg-[var(--surface)] text-[var(--text-muted)] border border-[var(--border)] text-xs cursor-pointer"
                   aria-label="Supprimer la tâche"
                 >
@@ -435,21 +447,31 @@ import {
   `,
 })
 export class OutingsPage {
-  protected readonly store = inject(SimulationStore);
+  private readonly expeditionApi = inject(EXPEDITION_API);
   protected readonly outingsApi = inject(OUTINGS_API);
   protected readonly tasksApi = inject(TASKS_API);
-  protected readonly tasksMock = inject(MockTasksService);
   private readonly fb = inject(FormBuilder);
 
   protected readonly robot4x4 = ROBOT_4X4_NAME;
   protected readonly activeTab = signal<'OUTING' | 'TASKS'>('OUTING');
   protected readonly wizardStep = signal<number>(1);
+  protected readonly outingFieldErrors = signal<Record<string, string>>({});
+  protected readonly outingServerErrorEntries = computed(() =>
+    Object.entries(this.outingFieldErrors())
+  );
 
   protected readonly outingTitle = signal('Reconnaissance secteur Nord');
   protected readonly durationHours = signal(4);
   protected readonly difficulty = signal<OutingDifficulty>('MODERATE');
   protected readonly mode = signal<OutingMode>('ON_FOOT');
-  protected readonly expectedTempC = signal(this.store.ambientTempC());
+  protected readonly expectedTempC = signal(this.expeditionApi.expedition().ambientTempC);
+
+  protected readonly completionRate = computed(() => {
+    const all = this.tasksApi.tasks();
+    if (all.length === 0) return 100;
+    const done = all.filter((t) => t.status === 'FAIT').length;
+    return Math.round((done / all.length) * 100);
+  });
 
   protected readonly checkBatteryOk = signal(true);
   protected readonly checkRecentInspection = signal(true);
@@ -466,8 +488,7 @@ export class OutingsPage {
       this.durationHours(),
       this.expectedTempC(),
       this.difficulty(),
-      this.mode(),
-      this.store.waterFormula()
+      this.mode()
     )
   );
 
@@ -504,10 +525,11 @@ export class OutingsPage {
     recurrence: ['DAILY' as TaskRecurrence, Validators.required],
   });
 
-  saveAndStartOuting(status: 'IN_PROGRESS' | 'POSTPONED'): void {
+  async saveAndStartOuting(status: 'IN_PROGRESS' | 'POSTPONED'): Promise<void> {
     const now = new Date().toISOString();
+    this.outingFieldErrors.set({});
     const outing: Outing = {
-      id: `out-${Date.now()}`,
+      id: crypto.randomUUID(),
       title: this.outingTitle() || 'Sortie terrain',
       durationHours: this.durationHours(),
       difficulty: this.difficulty(),
@@ -523,24 +545,39 @@ export class OutingsPage {
       source: 'WEB',
       syncState: 'LOCAL',
     };
-    this.outingsApi.saveOuting(outing);
-    this.wizardStep.set(1);
+    try {
+      await this.outingsApi.saveOuting(outing);
+      this.wizardStep.set(1);
+    } catch (err: unknown) {
+      this.outingFieldErrors.set(extractFieldErrors(err));
+    }
   }
 
-  createTask(): void {
+  async createTask(): Promise<void> {
     if (this.taskForm.invalid) return;
     const raw = this.taskForm.getRawValue();
-    this.tasksApi.addTask({
-      title: raw.title,
-      category: raw.category,
-      recurrence: raw.recurrence,
-      dueAt: new Date(Date.now() + 4 * 3600_000).toISOString(),
-      status: 'A_FAIRE',
-      priority: 'MEDIUM',
-      steps: [],
-      source: 'WEB',
-      syncState: 'LOCAL',
-    });
-    this.taskForm.reset({ title: '', category: 'CAMP', recurrence: 'DAILY' });
+    try {
+      await this.tasksApi.addTask({
+        title: raw.title,
+        category: raw.category,
+        recurrence: raw.recurrence,
+        dueAt: new Date(Date.now() + 4 * 3600_000).toISOString(),
+        status: 'A_FAIRE',
+        priority: 'MEDIUM',
+        steps: [],
+        source: 'WEB',
+        syncState: 'LOCAL',
+      });
+      this.taskForm.reset({ title: '', category: 'CAMP', recurrence: 'DAILY' });
+    } catch (err: unknown) {
+      const fieldErrors = extractFieldErrors(err);
+      for (const [field, message] of Object.entries(fieldErrors)) {
+        const ctrl = this.taskForm.get(field);
+        if (ctrl) {
+          ctrl.setErrors({ server: message });
+          ctrl.markAsTouched();
+        }
+      }
+    }
   }
 }

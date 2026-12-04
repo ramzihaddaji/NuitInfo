@@ -184,7 +184,6 @@
         <app-connectivity-indicator
           [state]="expedition().connectivity"
           [lastSync]="expedition().lastSyncAt"
-          (toggled)="expeditionService.cycleConnectivity()"
         />
 
         <!-- Cloche notifications -->
@@ -244,39 +243,29 @@
             <div class="text-sm font-semibold text-[var(--text)]">{{ user().name }}</div>
             <div class="text-xs text-[var(--text-muted)]">{{ user().email }}</div>
           </div>
-          <button mat-menu-item (click)="switchRole('EXPLORER')">
-            <span class="material-symbols-outlined mr-2" aria-hidden="true">hiking</span>
-            <span>Rôle : Explorateur</span>
-          </button>
-          <button mat-menu-item (click)="switchRole('REMOTE_OPERATOR')">
-            <span class="material-symbols-outlined mr-2" aria-hidden="true">support_agent</span>
-            <span>Rôle : Opérateur QG</span>
-          </button>
-          <button mat-menu-item (click)="switchRole('ADMIN')">
-            <span class="material-symbols-outlined mr-2" aria-hidden="true">admin_panel_settings</span>
-            <span>Rôle : Administrateur</span>
-          </button>
-          <button mat-menu-item (click)="goToLogin()">
+          @if (demoToolsEnabled) {
+            <button mat-menu-item (click)="switchRole('EXPLORER')">
+              <span class="material-symbols-outlined mr-2" aria-hidden="true">hiking</span>
+              <span>Rôle : Explorateur</span>
+            </button>
+            <button mat-menu-item (click)="switchRole('REMOTE_OPERATOR')">
+              <span class="material-symbols-outlined mr-2" aria-hidden="true">support_agent</span>
+              <span>Rôle : Opérateur QG</span>
+            </button>
+            <button mat-menu-item (click)="switchRole('ADMIN')">
+              <span class="material-symbols-outlined mr-2" aria-hidden="true">admin_panel_settings</span>
+              <span>Rôle : Administrateur</span>
+            </button>
+          }
+          <button mat-menu-item (click)="logout()">
             <span class="material-symbols-outlined mr-2" aria-hidden="true">logout</span>
-            <span>Page de connexion</span>
+            <span>Se déconnecter</span>
           </button>
         </mat-menu>
       </div>
     </header>
 
-    <!-- Bandeau MODE DÉMO permanent si actif -->
-    @if (scenarioService.demoModeActive()) {
-      <div class="px-4 py-1.5 bg-[var(--accent)] text-[var(--accent-contrast)] text-xs font-bold flex items-center justify-between gap-2">
-        <span>MODE DÉMO ACTIF — {{ scenarioService.runningScenario() }} (×{{ scenarioService.speed() }})</span>
-        <button
-          type="button"
-          (click)="scenarioService.resetDemo()"
-          class="px-2 py-0.5 rounded bg-black/15 text-[var(--accent-contrast)] border-0 text-xs font-bold cursor-pointer"
-        >
-          Quitter Démo
-        </button>
-      </div>
-    }
+    <!-- Main content -->
 
     <!-- Contenu principal -->
     <main id="main-content" class="flex-1 p-5 sm:p-6 pb-20 max-w-[1440px] w-full mx-auto">

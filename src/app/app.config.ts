@@ -16,7 +16,21 @@ import {
   VIGILANCE_API,
   WEATHER_API,
 } from './core/api/api-tokens';
+import { environment } from '../environments/environment';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
+import { errorInterceptor } from './core/interceptors/error.interceptor';
+import { HttpAlertsService } from './core/services/http/http-alerts.service';
+import { HttpAssistanceService } from './core/services/http/http-assistance.service';
+import { HttpAuthService } from './core/services/http/http-auth.service';
+import { HttpEmergencyService } from './core/services/http/http-emergency.service';
+import { HttpExpeditionService } from './core/services/http/http-expedition.service';
+import { HttpHealthService } from './core/services/http/http-health.service';
+import { HttpLocationsService } from './core/services/http/http-locations.service';
+import { HttpOutingsService } from './core/services/http/http-outings.service';
+import { HttpResourcesService } from './core/services/http/http-resources.service';
+import { HttpRobotsService } from './core/services/http/http-robots.service';
+import { HttpTasksService } from './core/services/http/http-tasks.service';
+import { HttpVigilanceService } from './core/services/http/http-vigilance.service';
 import { MockAlertsService } from './core/services/mock/mock-alerts.service';
 import { MockAssistanceService } from './core/services/mock/mock-assistance.service';
 import { MockAuthService } from './core/services/mock/mock-auth.service';
@@ -35,20 +49,56 @@ import { routes } from './app.routes';
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
-    provideHttpClient(withInterceptors([authInterceptor])),
+    provideHttpClient(withInterceptors([authInterceptor, errorInterceptor])),
     provideRouter(routes),
-    { provide: AUTH_API, useExisting: MockAuthService },
-    { provide: EXPEDITION_API, useExisting: MockExpeditionService },
-    { provide: ALERTS_API, useExisting: MockAlertsService },
-    { provide: EMERGENCIES_API, useExisting: MockEmergencyService },
-    { provide: LOCATIONS_API, useExisting: MockLocationsService },
-    { provide: VIGILANCE_API, useExisting: MockVigilanceService },
-    { provide: OUTINGS_API, useExisting: MockOutingsService },
-    { provide: TASKS_API, useExisting: MockTasksService },
-    { provide: ASSISTANCE_API, useExisting: MockAssistanceService },
-    { provide: ROBOTS_API, useExisting: MockRobotsService },
-    { provide: RESOURCES_API, useExisting: MockResourcesService },
+    {
+      provide: AUTH_API,
+      useExisting: environment.useMocks ? MockAuthService : HttpAuthService,
+    },
+    {
+      provide: EXPEDITION_API,
+      useExisting: environment.useMocks ? MockExpeditionService : HttpExpeditionService,
+    },
+    {
+      provide: ALERTS_API,
+      useExisting: environment.useMocks ? MockAlertsService : HttpAlertsService,
+    },
+    {
+      provide: EMERGENCIES_API,
+      useExisting: environment.useMocks ? MockEmergencyService : HttpEmergencyService,
+    },
+    {
+      provide: LOCATIONS_API,
+      useExisting: environment.useMocks ? MockLocationsService : HttpLocationsService,
+    },
+    {
+      provide: VIGILANCE_API,
+      useExisting: environment.useMocks ? MockVigilanceService : HttpVigilanceService,
+    },
+    {
+      provide: OUTINGS_API,
+      useExisting: environment.useMocks ? MockOutingsService : HttpOutingsService,
+    },
+    {
+      provide: TASKS_API,
+      useExisting: environment.useMocks ? MockTasksService : HttpTasksService,
+    },
+    {
+      provide: ASSISTANCE_API,
+      useExisting: environment.useMocks ? MockAssistanceService : HttpAssistanceService,
+    },
+    {
+      provide: ROBOTS_API,
+      useExisting: environment.useMocks ? MockRobotsService : HttpRobotsService,
+    },
+    {
+      provide: RESOURCES_API,
+      useExisting: environment.useMocks ? MockResourcesService : HttpResourcesService,
+    },
     { provide: WEATHER_API, useExisting: WeatherService },
-    { provide: HEALTH_API, useExisting: MockHealthService },
+    {
+      provide: HEALTH_API,
+      useExisting: environment.useMocks ? MockHealthService : HttpHealthService,
+    },
   ],
 };

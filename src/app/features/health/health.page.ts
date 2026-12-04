@@ -1,8 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import type { EChartsOption } from 'echarts';
 import { HEALTH_API } from '../../core/api/api-tokens';
-import { MockHealthService } from '../../core/services/mock/mock-health.service';
 import {
   DataStateBadgeComponent,
   MetricCardComponent,
@@ -216,10 +215,13 @@ import { EchartBoxComponent } from '../../shared/components/echart-box/echart-bo
 })
 export class HealthPage {
   protected readonly healthApi = inject(HEALTH_API);
-  private readonly healthMock = inject(MockHealthService);
   private readonly fb = inject(FormBuilder);
 
-  protected readonly thresholds = this.healthMock.thresholds;
+  protected readonly thresholds = signal({
+    maxHeartRateBpm: 135,
+    maxBodyTempC: 38.5,
+    minHydrationPct: 55,
+  });
   protected readonly latest = computed(() => this.healthApi.measurements()[0] ?? null);
 
   protected readonly reportForm = this.fb.nonNullable.group({
@@ -296,7 +298,7 @@ export class HealthPage {
 
   saveThresholds(): void {
     if (this.thresholdForm.invalid) return;
-    this.healthMock.updateThresholds(this.thresholdForm.getRawValue());
+    this.thresholds.set(this.thresholdForm.getRawValue());
   }
 
   activityLabel(lvl: string): string {

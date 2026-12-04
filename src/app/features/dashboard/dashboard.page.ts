@@ -11,9 +11,7 @@ import {
   TASKS_API,
   WEATHER_API,
 } from '../../core/api/api-tokens';
-import { MockLocationsService } from '../../core/services/mock/mock-locations.service';
-import { MockTasksService } from '../../core/services/mock/mock-tasks.service';
-import { SimulationStore } from '../../core/services/mock/simulation.store';
+import { computeAutonomyHours } from '../../core/utils/domain-helpers';
 import {
   DataStateBadgeComponent,
   GaugeComponent,
@@ -66,9 +64,9 @@ import { NamibMapComponent } from '../../shared/components/namib-map/namib-map.c
         <app-metric-card
           title="Position GPS Explorateur"
           [value]="explorerCoordLabel()"
-          [status]="locationsMock.isExplorerGpsStale() ? 'CRITICAL' : 'OK'"
+          [status]="isExplorerGpsStale() ? 'CRITICAL' : 'OK'"
           [subtitle]="
-            locationsMock.isExplorerGpsStale()
+            isExplorerGpsStale()
               ? 'DONNÉES MOBILE ABSENTES'
               : 'Source : application mobile (simulée) • Synchro ' + expedition().lastSyncAt
           "
@@ -105,8 +103,8 @@ import { NamibMapComponent } from '../../shared/components/namib-map/namib-map.c
           title="Eau restante"
           [value]="waterRes()?.quantity ?? 0"
           unit="L"
-          [status]="store.waterHoursLeft() < 6 ? 'CRITICAL' : store.waterHoursLeft() < 12 ? 'WARNING' : 'OK'"
-          [subtitle]="'Autonomie ~' + store.waterHoursLeft() + ' h • ' + (waterRes()?.assumptionNote ?? '')"
+          [status]="waterHoursLeft() < 6 ? 'CRITICAL' : waterHoursLeft() < 12 ? 'WARNING' : 'OK'"
+          [subtitle]="'Autonomie ~' + waterHoursLeft() + ' h • ' + (waterRes()?.assumptionNote ?? '')"
         />
       </a>
 
@@ -156,12 +154,12 @@ import { NamibMapComponent } from '../../shared/components/namib-map/namib-map.c
           <div class="flex items-center justify-between gap-2 mb-2">
             <span class="font-display text-lg font-bold text-[var(--text)]">Tâches du jour</span>
             <span class="font-mono-num text-xl font-bold text-[var(--primary)]">
-              {{ tasksMock.completionRate() }} %
+              {{ completionRate() }} %
             </span>
           </div>
           <app-gauge
             label="Progression"
-            [value]="tasksMock.completionRate()"
+            [value]="completionRate()"
             unit="%"
             variant="linear"
             [warnThreshold]="50"
@@ -169,7 +167,7 @@ import { NamibMapComponent } from '../../shared/components/namib-map/namib-map.c
           />
         </div>
         <div class="text-xs text-[var(--text-muted)]">
-          {{ store.overdueTasksCount() }} tâche(s) en retard • Cliquer pour ouvrir Sorties &amp; Checklist
+          {{ overdueTasksCount() }} tâche(s) en retard • Cliquer pour ouvrir Sorties &amp; Checklist
         </div>
       </a>
     </div>
@@ -239,16 +237,13 @@ import { NamibMapComponent } from '../../shared/components/namib-map/namib-map.c
   `,
 })
 export class DashboardPage {
-  protected readonly store = inject(SimulationStore);
   protected readonly expeditionApi = inject(EXPEDITION_API);
   protected readonly alertsApi = inject(ALERTS_API);
   protected readonly locationsApi = inject(LOCATIONS_API);
-  protected readonly locationsMock = inject(MockLocationsService);
   protected readonly healthApi = inject(HEALTH_API);
   protected readonly resourcesApi = inject(RESOURCES_API);
   protected readonly robotsApi = inject(ROBOTS_API);
   protected readonly tasksApi = inject(TASKS_API);
-  protected readonly tasksMock = inject(MockTasksService);
   protected readonly weatherApi = inject(WEATHER_API);
 
   protected readonly expedition = this.expeditionApi.expedition;
@@ -257,6 +252,11 @@ export class DashboardPage {
   protected readonly waterRes = computed(() =>
     this.resourcesApi.resources().find((r) => r.category === 'WATER')
   );
+  protected readonly waterHoursLeft = computed(() => {
+    const w = this.waterRes();
+    if (!w) return 99;
+    return computeAutonomyHours(w) ?? 99;
+  });
   protected readonly foodRes = computed(() =>
     this.resourcesApi.resources().find((r) => r.category === 'FOOD')
   );
@@ -264,9 +264,28 @@ export class DashboardPage {
     this.resourcesApi.resources().find((r) => r.category === 'BATTERY')
   );
 
+  protected readonly explorerPosition = computed(
+    () => this.locationsApi.positions().find((p) => p.entityType === 'EXPLORER') ?? null
+  );
+  protected readonly isExplorerGpsStale = computed(() => {
+    const pos = this.explorerPosition();
+    if (!pos) return false;
+    return (Date.now() - new Date(pos.recordedAt).getTime()) / 60_000 > 15;
+  });
+
+  protected readonly completionRate = computed(() => {
+    const all = this.tasksApi.tasks();
+    if (all.length === 0) return 100;
+    const done = all.filter((t) => t.status === 'FAIT').length;
+    return Math.round((done / all.length) * 100);
+  });
+  protected readonly overdueTasksCount = computed(() =>
+    this.tasksApi.tasks().filter((t) => t.status === 'EN_RETARD').length
+  );
+
   protected readonly explorerCoordLabel = computed(() => {
-    if (this.locationsMock.isExplorerGpsStale()) return 'ABSENT';
-    const pos = this.locationsMock.explorerPosition();
+    if (this.isExplorerGpsStale()) return 'ABSENT';
+    const pos = this.explorerPosition();
     return pos ? `${pos.latitude.toFixed(3)}, ${pos.longitude.toFixed(3)}` : '--';
   });
 

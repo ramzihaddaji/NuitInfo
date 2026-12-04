@@ -20,9 +20,10 @@ export interface WeatherForecastPoint {
   tempC: number;
   windKmh: number;
   gustKmh: number;
-  humidityPct: number;
-  uvIndex: number;
-  weatherCode: number;
+  humidityPct?: number;
+  uvIndex?: number;
+  weatherCode?: number;
+  precipitationProbPct?: number;
 }
 
 export interface WeatherSnapshot extends BaseEntity {

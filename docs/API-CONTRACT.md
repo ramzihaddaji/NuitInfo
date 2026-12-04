@@ -58,7 +58,7 @@ Toutes les entités échangées héritent de ces champs obligatoires :
 | `currentTempC`, `humidityPct`, `windKmh`, `gustKmh`, `uvIndex` | `number` | Mesures actuelles |
 | `stormRiskIn3h` | `boolean` | Rafales prévues > 60 km/h dans les 3h |
 | `heatRiskIndex` / `heatRiskLevel` | `number` / `StatusLevel` | Indice de risque chaleur **indicatif** |
-| `hourlyForecast24h` / `dailyForecast7d` | `WeatherForecastPoint[]` | Prévisions |
+| `hourlyForecast24h` / `dailyForecast7d` | `WeatherForecastPoint[]` | Prévisions (`time`, `tempC`, `windKmh`, `gustKmh`, `humidityPct?`, `uvIndex?`, `weatherCode?`, `precipitationProbPct?`) |
 
 ### `HealthMeasurement`
 | Champ | Type | Description |
@@ -100,7 +100,7 @@ Toutes les entités échangées héritent de ces champs obligatoires :
 | `mode` | `string` | `ON_FOOT` \| `WITH_QRX16` |
 | `expectedTempC` | `number` | Température prévue |
 | `status` | `string` | `PLANNED` \| `IN_PROGRESS` \| `COMPLETED` \| `POSTPONED` |
-| `packItems` | `OutingItem[]` | Paquetage calculé (`indicativeNote`) |
+| `packItems` | `OutingItem[]` | Paquetage calculé (`{ id, label, category, recommendedQuantity, unit, checked, indicativeNote? }`) |
 | `equipmentReady` / `blockingIssues` | `boolean` / `string[]` | Contrôle matériel |
 
 ### `PlannedTask`
@@ -167,6 +167,7 @@ Toutes les entités échangées héritent de ces champs obligatoires :
 | | `PATCH` | `/api/emergencies/sos/{id}/acknowledge` | Acquittement par le QG |
 | **Assistance QG** | `GET` / `POST` | `/api/assistance/messages` | Messagerie bidirectionnelle Explorateur ↔ QG |
 | **Authentification** | `POST` | `/api/auth/login` | Connexion (`email`, `password`) → `{ token, user: UserProfile }` |
+| | `POST` | `/api/auth/register` | Inscription publique (`{ email, password, displayName }`, rôle forcé `EXPLORER`) → `{ token, user: UserProfile }` (`201`) |
 | | `GET` | `/api/auth/me` | Profil utilisateur courant (`UserProfile`) |
 | **Expédition** | `GET` | `/api/expedition/current` | Résumé de l'expédition (`ExpeditionSummary`) |
 | **Règles d'alerte** | `GET` | `/api/alerts/rules` | Liste des règles structurées (`AlertRule[]`) |
